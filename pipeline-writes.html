@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-333516a1.js";
+            window.path_to_searchindex_js = "searchindex-164f283f.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -264,7 +264,7 @@ database; pipeline and SQL writes need Enterprise.</p>
 <tr><td>SQL <code>UPDATE .. SET ..</code></td><td>Writes nothing and counts 0</td><td>Sets the listed fields and keeps the others; <code>SET address.city = ..</code> sets one field inside a stored map</td></tr>
 <tr><td>SQL <code>INSERT</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
 <tr><td>SQL <code>INSERT OR REPLACE</code></td><td>Creates it</td><td>Replaces it with the new row</td></tr>
-<tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..</code></td><td>Creates it from the whole new row and does not apply <code>SET</code></td><td>Sets the <code>SET</code> fields and keeps every other field, including those the new row has. A false <code>WHERE</code> leaves it unchanged and counts 0</td></tr>
+<tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..</code></td><td>Creates it from the whole new row and does not apply <code>SET</code></td><td>Sets the <code>SET</code> fields and keeps every other stored field. A field of the new row that <code>SET</code> does not name is not written; <code>SET col = excluded.col</code> writes it. A false <code>WHERE</code> leaves it unchanged and counts 0</td></tr>
 <tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO NOTHING</code></td><td>Creates it</td><td>Leaves it unchanged and counts 0</td></tr>
 </tbody>
 </table>
