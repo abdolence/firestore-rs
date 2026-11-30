@@ -186,7 +186,7 @@ after the one before.
 
 A TTL (time-to-live) policy suits retention better than a scheduled `delete`: Firestore deletes
 the documents itself once the timestamp in the policy's field has passed, see
-[TTL and the Enterprise edition](./index-management/ttl-and-enterprise.md#ttl-policy). The
+[TTL policy](./index-management/ttl.md). The
 [bulk delete](./bulk-delete.md) of the `admin` feature empties a whole collection.
 
 ## Writes in a transaction

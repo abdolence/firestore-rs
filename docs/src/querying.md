@@ -135,7 +135,7 @@ favour of `.order()`.
 On Enterprise a Core query runs as a scan when no index covers it, where Standard fails with
 `FAILED_PRECONDITION`, and without `order_by` the order of its results is unspecified. An
 Enterprise edition database builds no single-field index on its own, so a query reads through an
-index only when one is declared, see [TTL and the Enterprise edition](./index-management/ttl-and-enterprise.md#the-enterprise-edition).
+index only when one is declared, see [Single-field indexes](./index-management/single-field.md#on-the-enterprise-edition).
 `order_by` still leaves out the documents that lack the field, on both editions.
 
 A Core `.explain()` is rejected there with `INVALID_ARGUMENT`; the plan of a query comes from the

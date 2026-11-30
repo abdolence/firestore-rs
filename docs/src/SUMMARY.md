@@ -67,9 +67,13 @@
 # Administration
 
 - [Index management](./index-management.md)
-    - [Composite and vector indexes](./index-management/composite.md)
+    - [Single-field indexes](./index-management/single-field.md)
+    - [Composite indexes](./index-management/composite.md)
+    - [Vector indexes](./index-management/vector.md)
+    - [Unique indexes](./index-management/unique.md)
     - [Search indexes (Enterprise edition)](./index-management/search.md)
-    - [TTL and the Enterprise edition](./index-management/ttl-and-enterprise.md)
+    - [Index density](./index-management/density.md)
+    - [TTL policy](./index-management/ttl.md)
 - [Bulk delete](./bulk-delete.md)
 - [Command line tool](./cli.md)
 

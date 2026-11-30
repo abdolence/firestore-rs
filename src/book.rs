@@ -154,16 +154,32 @@ mod polling {}
 mod index_management {}
 
 #[cfg(feature = "admin")]
+#[doc = include_str!("../docs/src/index-management/single-field.md")]
+mod index_management_single_field {}
+
+#[cfg(feature = "admin")]
 #[doc = include_str!("../docs/src/index-management/composite.md")]
 mod index_management_composite {}
+
+#[cfg(feature = "admin")]
+#[doc = include_str!("../docs/src/index-management/vector.md")]
+mod index_management_vector {}
+
+#[cfg(feature = "admin")]
+#[doc = include_str!("../docs/src/index-management/unique.md")]
+mod index_management_unique {}
 
 #[cfg(feature = "admin")]
 #[doc = include_str!("../docs/src/index-management/search.md")]
 mod index_management_search {}
 
 #[cfg(feature = "admin")]
-#[doc = include_str!("../docs/src/index-management/ttl-and-enterprise.md")]
-mod index_management_ttl_and_enterprise {}
+#[doc = include_str!("../docs/src/index-management/density.md")]
+mod index_management_density {}
+
+#[cfg(feature = "admin")]
+#[doc = include_str!("../docs/src/index-management/ttl.md")]
+mod index_management_ttl {}
 
 #[cfg(feature = "admin")]
 #[doc = include_str!("../docs/src/bulk-delete.md")]

@@ -22,7 +22,7 @@ statements and what each runs as. This page holds the rules of each statement.
 
 - `ON CONFLICT` takes only the target `(__name__)`, and `DO NOTHING` also accepts no target. A
   row conflicts with the stored document of the same name and with no other document. A
-  [unique index](../index-management/ttl-and-enterprise.md#unique-indexes) is not a conflict
+  [unique index](../index-management/unique.md) is not a conflict
   target: a row that gives another document the same value in one fails with `DataConflictError`,
   `ALREADY_EXISTS`, for `DO UPDATE` and for `DO NOTHING`, and `ON CONFLICT (email)` is refused
   before any request;

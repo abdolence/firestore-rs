@@ -21,3 +21,14 @@ additional-js = ["theme/footnote-tooltips.js"]
 
 [output.html.playground]
 runnable = false
+
+[output.html.redirect]
+"/index-management/ttl-and-enterprise.html" = "/index-management.html#indexes-on-each-edition"
+"/index-management/ttl-and-enterprise.html#ttl-policy" = "/index-management/ttl.html"
+"/index-management/ttl-and-enterprise.html#the-enterprise-edition" = "/index-management.html#indexes-on-each-edition"
+"/index-management/ttl-and-enterprise.html#unique-indexes" = "/index-management/unique.html"
+"/index-management/ttl-and-enterprise.html#fields-and-scope" = "/index-management/unique.html#fields-and-scope"
+"/index-management/ttl-and-enterprise.html#documents-that-lack-a-field" = "/index-management/unique.html#documents-that-lack-a-field"
+"/index-management/ttl-and-enterprise.html#a-refused-write" = "/index-management/unique.html#a-refused-write"
+"/index-management/ttl-and-enterprise.html#building-and-dropping" = "/index-management/unique.html#building-and-dropping"
+"/index-management/ttl-and-enterprise.html#density" = "/index-management/density.html"

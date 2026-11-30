@@ -49,7 +49,7 @@ On a Standard edition database a vector query needs a vector index on the field,
 index declares the dimension every indexed vector in the field must have. Without one the query
 fails with `FAILED_PRECONDITION`, "Missing vector index configuration", and the message carries the
 `gcloud` command that creates the index.
-[Index management](./index-management/composite.md#vector-indexes) declares one with
+[Index management](./index-management/vector.md) declares one with
 `.vector(dimension)`, and the console or `gcloud` create one too.
 
 ## Finding the nearest documents

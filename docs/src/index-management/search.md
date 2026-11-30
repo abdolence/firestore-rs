@@ -41,5 +41,5 @@ db.fluent()
 - `.all_descendants()` on the index scopes it to a collection group, which a collection-group
   search needs;
 - a search index is always built as `FirestoreIndexDensity::SparseAny`, see
-  [Density](./ttl-and-enterprise.md#density);
+  [Density](./density.md);
 - a Standard edition database answers a search index with `INVALID_ARGUMENT`.

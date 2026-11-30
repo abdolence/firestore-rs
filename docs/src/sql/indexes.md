@@ -124,9 +124,9 @@ The kind of index sets what a column can be:
 - a column takes a direction or a mode, never both;
 - the options of a search index are those of
   [Search indexes](../index-management/search.md). The *density* of an index says which documents it
-  holds an entry for, see [Density](../index-management/ttl-and-enterprise.md#density). A *unique*
+  holds an entry for, see [Density](../index-management/density.md). A *unique*
   index of one column or more refuses a second document with the same values in all its columns,
-  see [Unique indexes](../index-management/ttl-and-enterprise.md#unique-indexes);
+  see [Unique indexes](../index-management/unique.md);
 - `IF NOT EXISTS` makes an index that already exists the outcome instead of an error: the statement
   returns the listed index that the definition matches. Without a wait it comes back in the state
   Firestore lists; with a wait, an index another caller is still building is returned once it is
@@ -186,7 +186,7 @@ reads it after the write.
   `ALTER COLLECTION c SET OPTIONS (ttl = ..)` is refused, and the value is `TRUE` or `FALSE`;
 - `indexes` sets the *single-field override* of the field. Firestore indexes every field of a
   Standard edition database on its own, and an override replaces those indexes, see
-  [Single-field overrides](../index-management/composite.md#single-field-overrides-standard-edition).
+  [Single-field overrides](../index-management/single-field.md#single-field-overrides-standard-edition).
   `indexes = [..]` replaces the whole set with the entries listed, `[]` exempts the field from
   single-field indexing, and `NULL` removes the override, so that the field inherits the
   configuration of its group, or of the database;

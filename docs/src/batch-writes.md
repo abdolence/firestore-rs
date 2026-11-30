@@ -141,4 +141,4 @@ An Enterprise edition database can hold unique indexes, which refuse a write tha
 documents the same entry. The simple writer reports a refused write as the status code 6,
 `ALREADY_EXISTS`, in `statuses`, and the streaming writer ends its response stream with
 `DataConflictError`, see
-[Unique indexes](./index-management/ttl-and-enterprise.md#unique-indexes).
+[Unique indexes](./index-management/unique.md).

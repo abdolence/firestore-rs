@@ -5,14 +5,46 @@ outside your Rust code: through the console, `gcloud` or the Firebase CLI's
 `firestore.indexes.json`. The library supports declaring them in Rust instead, next to the
 structs and queries that need them, and reconciling Firestore with one explicit call.
 
-This page covers the statement, its runs and its reports. The kinds of index have pages of their
+There are two ways to manage indexes, both under `db.fluent().indexes()`:
+
+- a *declaration* names one collection group, lists the indexes, overrides and TTL field it
+  should have, and ends in `.plan()` or `.sync()`, see
+  [Declaring a collection group's indexes](#declaring-a-collection-groups-indexes). The pages of
+  each kind of index show this form;
+- the *one-off calls* `.list()`, `.create()`, `.delete()` and `.update_field()` act on one index or
+  field and end in `.get()` or `.execute()`, see [One index at a time](#one-index-at-a-time).
+
+This page covers the statement, its runs and its reports. Each kind of index has a page of its
 own:
 
-- [Composite and vector indexes](./index-management/composite.md), with the single-field overrides
-  of the Standard edition;
+- [Single-field indexes](./index-management/single-field.md): the automatic indexes and overrides
+  of the Standard edition, and the composite index of one field on Enterprise;
+- [Composite indexes](./index-management/composite.md);
+- [Vector indexes](./index-management/vector.md);
+- [Unique indexes](./index-management/unique.md), on the Enterprise edition;
 - [Search indexes](./index-management/search.md), on the Enterprise edition;
-- [TTL and the Enterprise edition](./index-management/ttl-and-enterprise.md): the TTL policy, and
-  the index rules of an Enterprise edition database, unique indexes and density.
+- [Index density](./index-management/density.md), which documents an index holds an entry for;
+- [TTL policy](./index-management/ttl.md).
+
+## Indexes on each edition
+
+An Enterprise edition database builds no index on its own: there are no automatic single-field
+indexes, so every index a query needs is one the statement declares. `.plan()` and `.sync()` read
+the database's edition once per call to match a declaration with a listed index, and send what the
+statement declares. Firestore answers what it refuses with `INVALID_ARGUMENT`.
+
+| Index | Standard edition | Enterprise edition |
+|---|---|---|
+| [Single-field](./index-management/single-field.md) | automatic, with overrides | none; a composite index of one field |
+| [Composite](./index-management/composite.md) | two fields or more | one field or more; no `__name__` appended |
+| [Vector](./index-management/vector.md) | needed by a Core vector search | can be created; a Core vector search needs none |
+| [Unique](./index-management/unique.md) | refused | yes, over one field or more |
+| [Search](./index-management/search.md) | refused | yes |
+| [Density](./index-management/density.md) | `SparseAll` only | `Dense` by default, or `SparseAny` |
+| [TTL policy](./index-management/ttl.md) | yes | yes |
+
+Without an index that covers it, a Core query on Enterprise runs as a table scan, where Standard
+fails with `FAILED_PRECONDITION`, see [Query plans and cost](./editions/query-plans.md#known-table-scans).
 
 ## Enabling the `admin` feature
 
@@ -78,15 +110,15 @@ println!("{report}");
 ```
 
 - `.composite()` builds the group's composite and vector indexes, see
-  [Composite and vector indexes](./index-management/composite.md);
+  [Composite indexes](./index-management/composite.md) and [Vector indexes](./index-management/vector.md);
 - `.field_overrides()` builds the single-field overrides of a Standard edition database, see
-  [Single-field overrides](./index-management/composite.md#single-field-overrides-standard-edition);
+  [Single-field indexes](./index-management/single-field.md);
 - `.ttl()` names the one field per collection group whose timestamp value enables document TTL, see
-  [TTL policy](./index-management/ttl-and-enterprise.md#ttl-policy).
+  [TTL policy](./index-management/ttl.md).
 
 Each of `.composite()`, `.field_overrides()` and `.ttl()` replaces whatever an earlier call in the
 same chain set, so call each at most once. A field override or a TTL path may not repeat. These
-rules, and the structural rules of each index in [Composite and vector indexes](./index-management/composite.md),
+rules, and the structural rules of each index in [Composite indexes](./index-management/composite.md),
 are checked at `.plan()`/`.sync()` before anything is written, and return `InvalidParametersError`
 naming what is wrong. Every other rule, including the rules of the database's edition, is
 Firestore's: `.plan()` and `.sync()` send what you declare, and Firestore answers `INVALID_ARGUMENT`
@@ -442,6 +474,15 @@ A revert can wait the same way for a different sync's write, not this one's own:
 `.plan()` and `.sync()` reconcile a whole declaration. Four calls under `db.fluent().indexes()` do
 one thing each, with no declaration, diff or pruning: `list()`, `create()`, `delete()` and
 `update_field()`. The [SQL index statements](./sql/indexes.md) run through the same calls.
+
+Use a declaration for the indexes that your code keeps in step with Firestore: the statement owns
+its collection group, creates what is missing, and with `.prune_undeclared()` removes what is not
+declared, see [Ownership](#ownership-one-statement-owns-one-collection-group). Use the one-off
+calls to act on one index or field without owning the group: creating a single index, deleting an
+index by its ID, listing what exists, or setting the TTL or override of one field. They compare
+nothing with a declaration and never prune. The two also differ on an index that exists:
+`create()` fails with `DataConflictError` where `.sync()` counts that answer as done when the
+listing shows the index.
 
 ```rust,no_run
 # use firestore::*;

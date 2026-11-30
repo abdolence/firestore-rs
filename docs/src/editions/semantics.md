@@ -133,7 +133,7 @@ differences:
 - a pipeline `upsert` and SQL `INSERT OR REPLACE` replace the stored document, so its fields that
   the write does not set are gone;
 - a write that a unique index refuses returns `DataConflictError`, except in a batch writer, see
-  [Unique indexes](../index-management/ttl-and-enterprise.md#a-refused-write);
+  [Unique indexes](../index-management/unique.md#a-refused-write);
 - Core transactions behave the same on both editions; under contention an Enterprise database,
   which is optimistic by default, aborts and retries transactions more often than a Standard one,
   see [Transactions](../transactions.md#on-the-enterprise-edition).

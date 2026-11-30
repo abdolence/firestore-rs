@@ -36,7 +36,7 @@ a row where both behave the same. A number points to the notes under the table.
 | Automatic single-field indexes | Admin | yes | none |
 | Single-field overrides | Admin | yes | none[^exempt] |
 | Composite index of one field | Admin | a vector field only | yes |
-| [Unique indexes](./index-management/ttl-and-enterprise.md#unique-indexes) | Admin | no | yes, over one field or more |
+| [Unique indexes](./index-management/unique.md) | Admin | no | yes, over one field or more |
 | Index density[^density] | Admin | `SparseAll` only | `Dense` by default, or `SparseAny`[^search-sparse-any] |
 | `__name__` appended to an index | Admin | yes | no |
 | TTL policy | Admin | yes | yes |
@@ -157,9 +157,7 @@ of each.
 An Enterprise edition database builds no index on its own, takes indexes of one field, unique
 indexes of one field or more, dense and sparse indexes, and search indexes. A Standard edition
 database indexes every field automatically, and takes single-field overrides. See
-[Composite and vector indexes](./index-management/composite.md),
-[Search indexes](./index-management/search.md) and
-[TTL and the Enterprise edition](./index-management/ttl-and-enterprise.md) for the rules, and
+[Index management](./index-management.md#indexes-on-each-edition) for the rules of each kind of index, and
 [Waiting for changes to finish](./index-management.md#waiting-for-changes-to-finish) for the build
 times to expect on each edition.
 
