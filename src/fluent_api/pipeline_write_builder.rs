@@ -118,6 +118,10 @@ impl<'a, D> FirestorePipelineUpdateInitialBuilder<'a, D> {
 
     /// Updates the documents that `rows` name by `__name__`, a full document path. Every row must
     /// serialise to a map.
+    ///
+    /// A row replaces the stored fields of its document, and the fields the update sets are
+    /// applied to it. A row that names a document that does not exist counts 0, and fails an
+    /// `.atomic()` write as `NOT_FOUND`.
     pub fn literals<I>(
         self,
         rows: I,

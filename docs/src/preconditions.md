@@ -26,6 +26,12 @@ let object_updated: MyTestStructure = db
 # }
 ```
 
+- `Exists(true)` makes an `update()` or a `delete()` fail with `NOT_FOUND` on a document that does not
+  exist, so the update never creates it;
+- `Exists(false)` makes an `update()` fail with `ALREADY_EXISTS` on a document that exists, so it only
+  creates;
+- `UpdateTime` is described under [Concurrent writes to one document](#concurrent-writes-to-one-document).
+
 ## Concurrent writes to one document
 
 Single writes to the same document are applied one after another, and the last one wins. There is no conflict error

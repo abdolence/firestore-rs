@@ -72,15 +72,47 @@ database too, and it can be buffered in a transaction. What a pipeline write cos
 - a transaction takes pipeline writes or buffered writes, not both, see
   [Writes in a transaction](#writes-in-a-transaction).
 
+## Choosing a write
+
+Writes differ in two things: whether they create a document that does not exist, and what they
+leave of a stored one. A row is a document as the pipeline yields it, read from a source or given
+as a literal. Core writes give the same result on a Standard and on an Enterprise edition
+database; pipeline and SQL writes need Enterprise.
+
+| Write | Document does not exist | Document exists |
+|---|---|---|
+| Core `update()` | Creates it from the object | Replaces it with the object |
+| Core `update().fields(..)` | Creates it with the listed fields | Sets the listed fields and keeps the others. A listed field that the object lacks is removed. A path such as `address.city` sets one field inside a stored map; listing `address` replaces the map |
+| Core `update()` with `Exists(true)` | Fails with `NOT_FOUND` | Writes as without the precondition |
+| Core `update()` with `Exists(false)` | Creates it | Fails with `ALREADY_EXISTS` |
+| Core `insert()` | Creates it | Fails with `ALREADY_EXISTS` |
+| Pipeline `update(..)` | Writes nothing and counts 0 | Sets the fields it returns and keeps the others. An alias such as `address.city` sets one field inside a stored map, and a map value replaces the map |
+| Pipeline `update(..)` with `.literals(..)` | Counts 0; in an atomic write it fails with `NOT_FOUND` | Replaces the stored fields with those of the row, then sets the fields it returns |
+| Pipeline `insert()` | Creates it from the row | Fails with `ALREADY_EXISTS` |
+| Pipeline `upsert(..)` | Creates it from the row, with the fields it returns set | Replaces it with the row, with the fields it returns set |
+| SQL `UPDATE .. SET ..` | Writes nothing and counts 0 | Sets the listed fields and keeps the others; `SET address.city = ..` sets one field inside a stored map |
+| SQL `INSERT` | Creates it | Fails with `ALREADY_EXISTS` |
+| SQL `INSERT OR REPLACE` | Creates it | Replaces it with the new row |
+| SQL `INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..` | Creates it from the whole new row and does not apply `SET` | Sets the `SET` fields and keeps every other field, including those the new row has. A false `WHERE` leaves it unchanged and counts 0 |
+| SQL `INSERT .. ON CONFLICT (__name__) DO NOTHING` | Creates it | Leaves it unchanged and counts 0 |
+
+Only an `update` pipeline and an `UPDATE` statement select stored documents and write what they
+select, so a document that does not exist is not there to write. Core's `update()` names the
+document by its ID, and creates it unless a precondition says otherwise.
+
+To create a document or change some fields of a stored one in a single write, use Core's
+`update().fields(..)` for one ID, and `ON CONFLICT .. DO UPDATE` for the rows of a `SELECT` or of
+`VALUES`. A pipeline `upsert` replaces the stored document, and has no write that merges into it.
+See [ON CONFLICT](./sql/writes.md#on-conflict).
+
 ## The four writes
 
 - `delete()` deletes each selected document;
-- `update(|e| [..])` sets the fields it returns on each selected document, and leaves its other
-  fields. Each item needs an alias unless it is a field. Its source is named with `.in_col(..)`,
-  and `.documents(..)`, `.literals(..)` and `.database()` are available too;
-- `insert()` creates each document, and fails with `ALREADY_EXISTS` when one exists;
-- `upsert(|e| [..])` creates each document or replaces a stored one, with the fields it returns
-  set on it. The stored document is replaced, not merged into.
+- `update(|e| [..])` sets the fields it returns on each selected document. Each item needs an
+  alias unless it is a field. Its source is named with `.in_col(..)`, and `.documents(..)`,
+  `.literals(..)` and `.database()` are available too;
+- `insert()` writes each row as a new document;
+- `upsert(|e| [..])` writes each row as a document, with the fields it returns set on it.
 
 `insert` and `upsert` write to the collection that `.into("archive")` names, relative to the
 database's documents root, so it can be a path such as `"restaurants/rest-01/reviews"`.
@@ -128,11 +160,10 @@ with `INVALID_ARGUMENT`.
 ## Atomic writes
 
 `.execute()` writes each document on its own. A failure stops the run and can leave part of the
-documents written. An `update` of a document that does not exist writes nothing and counts 0.
+documents written.
 
 `.atomic()` runs the write in a transaction of its own that commits as soon as the write is done,
-so the write applies in full or not at all. An `update` of a missing document then fails with
-`NOT_FOUND`:
+so the write applies in full or not at all:
 
 ```rust,no_run
 # use firestore::*;

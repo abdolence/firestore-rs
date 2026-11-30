@@ -18,8 +18,12 @@ use std::collections::HashMap;
 /// the middle or in a subquery.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FirestorePipelineWrite {
-    /// Sets fields on each document. A document that does not exist is not written: outside a
-    /// transaction it counts 0, and in an atomic write it fails the write as `NOT_FOUND`.
+    /// Sets fields on each document and keeps the others. It never creates a document: a stored
+    /// document that does not exist is not written and counts 0. A literal row that names a
+    /// missing document counts 0 as well, and fails an atomic write as `NOT_FOUND`.
+    ///
+    /// The row of a literal replaces the stored fields of its document, and the fields the
+    /// update sets are applied to it.
     Update(FirestoreUpdateWrite),
     /// Deletes each document.
     Delete,
@@ -27,7 +31,8 @@ pub enum FirestorePipelineWrite {
     /// insert from any source but `literals` only atomically or in a transaction.
     Insert(FirestoreInsertWrite),
     /// Creates or replaces each document, replacing a stored document rather than merging into
-    /// it. Firestore runs an upsert only atomically or in a transaction.
+    /// it: the document is the row with the fields the upsert sets. Firestore runs an upsert only
+    /// atomically or in a transaction.
     Upsert(FirestoreUpsertWrite),
 }
 

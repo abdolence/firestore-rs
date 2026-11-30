@@ -287,11 +287,13 @@ on one fails with
 | `INSERT OR REPLACE INTO books (__name__, title) VALUES ('b1', 'A')` | an upsert: it creates the document or replaces the stored one, and fields not listed are gone |
 | `INSERT .. ON CONFLICT (__name__) DO NOTHING` | an insert of the rows that have no stored document |
 | `INSERT .. ON CONFLICT (__name__) DO UPDATE SET stock = stock + excluded.stock` | an upsert that sets the listed fields of a stored document |
-| `UPDATE books SET stock = 0, dims.w = 2 WHERE ..` | an update of the selected documents; a dotted target sets a nested field |
+| `UPDATE books SET stock = 0, dims.w = 2 WHERE ..` | an update of the selected documents, which creates none; a dotted target sets a nested field |
 | `DELETE FROM books WHERE ..` | a delete of the selected documents |
 
-The rules of each statement, `ON CONFLICT` in detail, concurrent writes and the size limit of a
-write are in [Writes and ON CONFLICT](./sql/writes.md).
+What each statement does with a document that does not exist and with one that does is in
+[Choosing a write](./pipeline-writes.md#choosing-a-write). The rules of each statement, `ON CONFLICT`
+in detail, concurrent writes and the size limit of a write are in
+[Writes and ON CONFLICT](./sql/writes.md).
 
 ## Errors
 

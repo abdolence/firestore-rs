@@ -79,8 +79,9 @@ let generated_id: Option<String> = created.id;
 ## Updating a document
 
 `update()` writes the object to the document with the given ID. Without `.fields(..)` the object
-replaces the whole document, and the fields it does not have are removed. With `.fields(..)` only
-the listed fields are written, and the rest of the stored document is left as it is:
+replaces the whole document, and the fields it does not have are removed. With `.fields(..)`, the
+field mask of the write, only the listed fields are written, and the rest of the stored document
+is left as it is:
 
 ```rust,no_run
 # use firestore::*;
@@ -119,10 +120,16 @@ let object_updated: MyTestStructure = db
 # }
 ```
 
+A path in `.fields(..)` such as `address.city` sets one field inside a stored map, and `address`
+replaces the whole map. A listed field that the object does not have is removed from the stored
+document.
+
 `update()` also creates the document when it does not exist yet, and then stores only the listed
 fields when `.fields(..)` is given. Add a precondition to make it fail on a missing document, or
 to make it create only, see [Update/delete preconditions](./preconditions.md). Server side
 changes such as incrementing a number are in [Document transformations](./document-transformations.md).
+How `insert()` and `update()` compare with the writes of pipelines and SQL is in
+[Choosing a write](./pipeline-writes.md#choosing-a-write).
 
 ## Deleting a document
 
@@ -160,8 +167,8 @@ Other failures to expect from a single write:
 - `ALREADY_EXISTS`, as `FirestoreError::DataConflictError`: an `insert()` of an ID that exists, or an `update()` with
   `Exists(false)` on a document that exists. After a retried write it can mean that the first attempt created the
   document;
-- `NOT_FOUND`, as `FirestoreError::DataNotFoundError`: a `delete()` with `Exists(true)` on a document that does not
-  exist. After a retried `delete()` it can mean that the first attempt deleted the document;
+- `NOT_FOUND`, as `FirestoreError::DataNotFoundError`: an `update()` or a `delete()` with `Exists(true)` on a
+  document that does not exist. After a retried `delete()` it can mean that the first attempt deleted the document;
 - `FAILED_PRECONDITION`: the precondition of the write did not hold, see
   [Update/delete preconditions](./preconditions.md). After a retried write with an `UpdateTime` precondition it can mean
   that the first attempt was applied.

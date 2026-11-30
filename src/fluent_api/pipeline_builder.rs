@@ -85,8 +85,10 @@ impl<'a, D> FirestorePipelineVerbBuilder<'a, D> {
     }
 
     /// Starts a pipeline that sets the fields `transforms` returns on the documents its source
-    /// and stages yield. Each item needs an alias unless it is a field. Continue with a source
-    /// such as `.in_col()`.
+    /// and stages yield, and keeps their other fields. Each item needs an alias unless it is a
+    /// field. A document that does not exist is not created. An alias such as `address.city`
+    /// sets one field inside a stored map, and a map value replaces the map. Continue with a
+    /// source such as `.in_col()`.
     ///
     /// ```no_run
     /// use firestore::*;
@@ -152,8 +154,8 @@ impl<'a, D> FirestorePipelineVerbBuilder<'a, D> {
 
     /// Starts a pipeline that creates or replaces the documents its source and stages yield, with
     /// the fields `transforms` returns set on each. Each item needs an alias unless it is a
-    /// field. A stored document is replaced, not merged into. Continue with `.into()` or a
-    /// source, as for [`insert`](Self::insert).
+    /// field. A stored document is replaced by the row and those fields, not merged into.
+    /// Continue with `.into()` or a source, as for [`insert`](Self::insert).
     ///
     /// Firestore runs an upsert only [`atomic`](FirestorePipelineBuilder::atomic) or in a
     /// transaction:

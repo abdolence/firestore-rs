@@ -14,7 +14,8 @@ statements and what each runs as. This page holds the rules of each statement.
   they were read from. A row without `__name__` gets an ID from Firestore. A column list over a
   `SELECT` renames its columns by position, and is refused over `*`;
 - `UPDATE` and `DELETE` require a `WHERE`, as in BigQuery, and `WHERE TRUE` selects every
-  document. The target is one collection. `UPDATE .. SET __name__` is refused;
+  document. The target is one collection. `UPDATE .. SET __name__` is refused. An `UPDATE` writes
+  the documents that exist and selects, and creates none;
 - the same ID twice in one statement fails with `INVALID_ARGUMENT`, "Multiple mutations per key
   are not allowed", and nothing is written.
 
@@ -28,7 +29,10 @@ statements and what each runs as. This page holds the rules of each statement.
   before any request;
 - in `DO UPDATE`, `excluded.col` is a field of the new row, and a bare column is a field of the
   stored document. A `WHERE` on `DO UPDATE` leaves the stored document unchanged, and does not
-  count it, when it is false for it;
+  count it, when it is false for it. The new row is written whole only when no document of that
+  name is stored; otherwise the `SET` fields are the only ones that change, and a field of the new
+  row that `SET` does not name is dropped, see
+  [Choosing a write](../pipeline-writes.md#choosing-a-write);
 - the lookup of the stored document by its name is bounded by the rows written. In `ON CONFLICT`,
   rows of a `SELECT` from another collection are matched by their ID, which scans the target
   collection once per row, and so need `.allow_subqueries()`;

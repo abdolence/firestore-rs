@@ -42,8 +42,13 @@ where
     /// Specifies the exact set of fields to update.
     ///
     /// If this is set, only the fields listed here are written, and the other fields of the
-    /// stored document stay as they are. If not set (the default), the provided object replaces
+    /// stored document stay as they are. A path such as `address.city` sets one field inside a
+    /// stored map, and `address` replaces the whole map. A listed field that the object lacks is
+    /// removed from the stored document. If not set (the default), the provided object replaces
     /// the whole stored document, and the fields it does not have are removed.
+    ///
+    /// The document is created when it does not exist, unless a
+    /// [`precondition`](FirestoreUpdateDocObjBuilder::precondition) requires it to exist.
     #[inline]
     pub fn fields<I>(self, update_only_fields: I) -> Self
     where
