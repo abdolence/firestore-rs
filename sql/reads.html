@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-9ea15d15.js";
+            window.path_to_searchindex_js = "../searchindex-8c26b8e7.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9adac9e1.js"></script>
@@ -321,6 +321,9 @@ dropped, so a statement does not run with a clause missing.</p>
 <tr><td>Window functions, <code>QUALIFY</code>, <code>WINDOW</code></td><td>pipelines have no window stage</td></tr>
 <tr><td><code>INTERSECT</code>, <code>EXCEPT</code>, <code>UNION BY NAME</code></td><td>pipelines have no set stage for them</td></tr>
 <tr><td><code>RIGHT JOIN</code>, <code>FULL JOIN</code></td><td>no pipeline form keeps the unmatched rows of the joined side</td></tr>
+<tr><td><code>LEFT JOIN UNNEST(..)</code>, <code>UNNEST</code> of several arrays, <code>UNNEST</code> as the first source of a <code>FROM</code> or in the <code>FROM</code> of a subquery</td><td>no pipeline form: <code>unnest</code> outputs the elements of an array of the row before it</td></tr>
+<tr><td><code>UNNEST(..)</code> without an alias</td><td>the alias names the elements, see <a href="#unnest">Unnest</a></td></tr>
+<tr><td><code>UNNEST(..) WITH ORDINALITY</code></td><td>does not parse in the BigQuery dialect; <code>WITH OFFSET</code> numbers the elements from 0</td></tr>
 <tr><td><code>JOIN .. USING</code>, <code>NATURAL JOIN</code>, a join without <code>ON</code>, <code>LATERAL</code></td><td>write the condition in <code>ON</code></td></tr>
 <tr><td><code>CAST</code>, <code>SAFE_CAST</code>, typed literals such as <code>TIMESTAMP '..'</code>, <code>INTERVAL</code>, <code>STRUCT</code></td><td>no pipeline function converts a type; bind a typed parameter instead</td></tr>
 <tr><td><code>DISTINCT ON</code>, <code>GROUP BY ALL</code>, <code>ROLLUP</code>, <code>CUBE</code>, <code>GROUPING SETS</code></td><td>no pipeline stage keeps one row per key or groups in these ways</td></tr>
@@ -442,6 +445,106 @@ the collection instead: over a collection of 60 documents, run for 3 rows, it sc
 rows, where the lookup by name reads 2;</li>
 <li>a join over a large collection that is run for analysis belongs in BigQuery. Firestore joins fit
 a left side that a filter has narrowed to a few documents.</li>
+</ul>
+<h2 id="unnest"><a class="header" href="#unnest">Unnest</a></h2>
+<p><code>UNNEST(array) AS element</code> after a table in the <code>FROM</code> outputs a row for each element of an array of
+the row, with the row’s own columns repeated. It translates to the <code>unnest</code> stage of
+<a href="../pipeline-aggregations-and-joins.html#unnest">pipelines</a>, and these examples read the <code>books</code> and
+<code>authors</code> documents defined there.</p>
+<p>The three spellings of the join are the same: <code>CROSS JOIN UNNEST(..) AS element</code>, a comma, and
+<code>[INNER] JOIN UNNEST(..) AS element ON condition</code>. The alias names the elements, and the query reads
+them by that bare name. <code>WITH OFFSET AS pos</code> adds the element’s position, counted from 0, and
+<code>WITH OFFSET</code> alone names it <code>offset</code>. The array is an array field of the row, a parameter or an
+array expression.</p>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">use serde::Deserialize;
+</span><span class="boring">#[derive(Debug, Clone, Deserialize)]
+</span><span class="boring">struct BookTag { title: String, tag: String, pos: i64 }
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
+</span>let tags: Vec&lt;BookTag&gt; = db
+    .fluent()
+    .sql(
+        "SELECT b.title, tag, pos FROM books AS b \
+         CROSS JOIN UNNEST(b.tags) AS tag WITH OFFSET AS pos \
+         ORDER BY b.title, pos",
+    )
+    .obj()
+    .query()
+    .await?;
+<span class="boring">let _ = tags;
+</span><span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
+<p>The rows are the 8 of the pipeline example: Dune with <code>politics</code>, <code>desert</code> and <code>ecology</code> at 0, 1
+and 2, then Good Omens and Small Gods with their tags. A book with an empty array has no row. A
+<code>WHERE</code> on <code>tag</code> or <code>pos</code> filters the elements, and <code>GROUP BY tag</code> groups them:</p>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">use serde::Deserialize;
+</span><span class="boring">#[derive(Debug, Clone, Deserialize)]
+</span><span class="boring">struct TagCount { tag: String, books: i64 }
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
+</span>let counts: Vec&lt;TagCount&gt; = db
+    .fluent()
+    .sql(
+        "SELECT tag, COUNT(*) AS books FROM books AS b CROSS JOIN UNNEST(b.tags) AS tag \
+         GROUP BY tag ORDER BY books DESC, tag",
+    )
+    .obj()
+    .query()
+    .await?;
+<span class="boring">let _ = counts;
+</span><span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
+<p><code>comedy</code> and <code>fantasy</code> count 2 books each, and <code>desert</code>, <code>ecology</code>, <code>politics</code> and <code>religion</code> 1.</p>
+<h3 id="joining-an-array-of-references"><a class="header" href="#joining-an-array-of-references">Joining an array of references</a></h3>
+<p>A join into another collection on <code>__name__ IN UNNEST(array)</code> outputs a row for each referenced
+document of an array of references. It is a join and not an unnest, so it needs
+<code>.allow_subqueries()</code> as any <a href="#joins-and-subqueries">join</a>, and it reads the referenced documents
+by name for each row of the left side. A <code>LEFT JOIN</code> keeps the books without a match, with the
+columns of the author absent:</p>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">use serde::Deserialize;
+</span><span class="boring">#[derive(Debug, Clone, Deserialize)]
+</span><span class="boring">struct BookAuthor { title: String, author: Option&lt;String&gt; }
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
+</span>let rows: Vec&lt;BookAuthor&gt; = db
+    .fluent()
+    .sql(
+        "SELECT b.title, a.name AS author FROM books AS b \
+         LEFT JOIN authors AS a ON a.__name__ IN UNNEST(b.author_refs) \
+         ORDER BY b.title, author",
+    )
+    .options(FirestoreSqlOptions::new().allow_subqueries())
+    .obj()
+    .query()
+    .await?;
+<span class="boring">let _ = rows;
+</span><span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th><code>title</code></th><th><code>author</code></th></tr>
+</thead>
+<tbody>
+<tr><td>Anonymous notes</td><td></td></tr>
+<tr><td>Dune</td><td>Frank Herbert</td></tr>
+<tr><td>Good Omens</td><td>Neil Gaiman</td></tr>
+<tr><td>Good Omens</td><td>Terry Pratchett</td></tr>
+<tr><td>Small Gods</td><td>Terry Pratchett</td></tr>
+</tbody>
+</table>
+</div>
+<p>With <code>JOIN</code> in place of <code>LEFT JOIN</code>, “Anonymous notes” is not in the result. The joined rows group
+and aggregate as any others: <code>SELECT a.name AS author, COUNT(*) AS books .. GROUP BY a.name</code>
+returns Terry Pratchett with 2 books, and Frank Herbert and Neil Gaiman with 1. An <code>UNNEST</code> of an array of
+the books can come before the join, and one of an array of the joined table after it.</p>
+<p>Rules for the join:</p>
+<ul>
+<li>the array must hold references. <code>ON a.__name__ IN UNNEST(b.author_ids)</code> over an array of ID
+strings matches no document, and returns no row without an error;</li>
+<li>the element of an <code>UNNEST</code> cannot be compared in the <code>ON</code> of a join into a table. <code>ON a.__name__ = author</code> with <code>CROSS JOIN UNNEST(b.author_refs) AS author</code> before it is refused, with “author could
+be a column of either side of the join: write it as <code>table.author</code>”, and no table holds the
+element. Put the array in the <code>ON</code> as above.</li>
 </ul>
 
                     </main>
