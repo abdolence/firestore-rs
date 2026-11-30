@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
+            window.path_to_searchindex_js = "searchindex-333516a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -241,15 +241,49 @@ database too, and it can be buffered in a transaction. What a pipeline write cos
 <li>a transaction takes pipeline writes or buffered writes, not both, see
 <a href="#writes-in-a-transaction">Writes in a transaction</a>.</li>
 </ul>
+<h2 id="choosing-a-write"><a class="header" href="#choosing-a-write">Choosing a write</a></h2>
+<p>Writes differ in two things: whether they create a document that does not exist, and what they
+leave of a stored one. A row is a document as the pipeline yields it, read from a source or given
+as a literal. Core writes give the same result on a Standard and on an Enterprise edition
+database; pipeline and SQL writes need Enterprise.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Write</th><th>Document does not exist</th><th>Document exists</th></tr>
+</thead>
+<tbody>
+<tr><td>Core <code>update()</code></td><td>Creates it from the object</td><td>Replaces it with the object</td></tr>
+<tr><td>Core <code>update().fields(..)</code></td><td>Creates it with the listed fields</td><td>Sets the listed fields and keeps the others. A listed field that the object lacks is removed. A path such as <code>address.city</code> sets one field inside a stored map; listing <code>address</code> replaces the map</td></tr>
+<tr><td>Core <code>update()</code> with <code>Exists(true)</code></td><td>Fails with <code>NOT_FOUND</code></td><td>Writes as without the precondition</td></tr>
+<tr><td>Core <code>update()</code> with <code>Exists(false)</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>Core <code>insert()</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>Pipeline <code>update(..)</code></td><td>Writes nothing and counts 0</td><td>Sets the fields it returns and keeps the others. An alias such as <code>address.city</code> sets one field inside a stored map, and a map value replaces the map</td></tr>
+<tr><td>Pipeline <code>update(..)</code> with <code>.literals(..)</code></td><td>Counts 0; in an atomic write it fails with <code>NOT_FOUND</code></td><td>Replaces the stored fields with those of the row, then sets the fields it returns</td></tr>
+<tr><td>Pipeline <code>insert()</code></td><td>Creates it from the row</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>Pipeline <code>upsert(..)</code></td><td>Creates it from the row, with the fields it returns set</td><td>Replaces it with the row, with the fields it returns set</td></tr>
+<tr><td>SQL <code>UPDATE .. SET ..</code></td><td>Writes nothing and counts 0</td><td>Sets the listed fields and keeps the others; <code>SET address.city = ..</code> sets one field inside a stored map</td></tr>
+<tr><td>SQL <code>INSERT</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>SQL <code>INSERT OR REPLACE</code></td><td>Creates it</td><td>Replaces it with the new row</td></tr>
+<tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..</code></td><td>Creates it from the whole new row and does not apply <code>SET</code></td><td>Sets the <code>SET</code> fields and keeps every other field, including those the new row has. A false <code>WHERE</code> leaves it unchanged and counts 0</td></tr>
+<tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO NOTHING</code></td><td>Creates it</td><td>Leaves it unchanged and counts 0</td></tr>
+</tbody>
+</table>
+</div>
+<p>Only an <code>update</code> pipeline and an <code>UPDATE</code> statement select stored documents and write what they
+select, so a document that does not exist is not there to write. Core’s <code>update()</code> names the
+document by its ID, and creates it unless a precondition says otherwise.</p>
+<p>To create a document or change some fields of a stored one in a single write, use Core’s
+<code>update().fields(..)</code> for one ID, and <code>ON CONFLICT .. DO UPDATE</code> for the rows of a <code>SELECT</code> or of
+<code>VALUES</code>. A pipeline <code>upsert</code> replaces the stored document, and has no write that merges into it.
+See <a href="./sql/writes.html#on-conflict">ON CONFLICT</a>.</p>
 <h2 id="the-four-writes"><a class="header" href="#the-four-writes">The four writes</a></h2>
 <ul>
 <li><code>delete()</code> deletes each selected document;</li>
-<li><code>update(|e| [..])</code> sets the fields it returns on each selected document, and leaves its other
-fields. Each item needs an alias unless it is a field. Its source is named with <code>.in_col(..)</code>,
-and <code>.documents(..)</code>, <code>.literals(..)</code> and <code>.database()</code> are available too;</li>
-<li><code>insert()</code> creates each document, and fails with <code>ALREADY_EXISTS</code> when one exists;</li>
-<li><code>upsert(|e| [..])</code> creates each document or replaces a stored one, with the fields it returns
-set on it. The stored document is replaced, not merged into.</li>
+<li><code>update(|e| [..])</code> sets the fields it returns on each selected document. Each item needs an
+alias unless it is a field. Its source is named with <code>.in_col(..)</code>, and <code>.documents(..)</code>,
+<code>.literals(..)</code> and <code>.database()</code> are available too;</li>
+<li><code>insert()</code> writes each row as a new document;</li>
+<li><code>upsert(|e| [..])</code> writes each row as a document, with the fields it returns set on it.</li>
 </ul>
 <p><code>insert</code> and <code>upsert</code> write to the collection that <code>.into("archive")</code> names, relative to the
 database’s documents root, so it can be a path such as <code>"restaurants/rest-01/reviews"</code>.
@@ -291,10 +325,9 @@ let updated = db
 with <code>INVALID_ARGUMENT</code>.</p>
 <h2 id="atomic-writes"><a class="header" href="#atomic-writes">Atomic writes</a></h2>
 <p><code>.execute()</code> writes each document on its own. A failure stops the run and can leave part of the
-documents written. An <code>update</code> of a document that does not exist writes nothing and counts 0.</p>
+documents written.</p>
 <p><code>.atomic()</code> runs the write in a transaction of its own that commits as soon as the write is done,
-so the write applies in full or not at all. An <code>update</code> of a missing document then fails with
-<code>NOT_FOUND</code>:</p>
+so the write applies in full or not at all:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
 </span>let archived = db

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
+            window.path_to_searchindex_js = "searchindex-333516a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -201,6 +201,13 @@
 <span class="boring">let _ = object_updated;
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
+<ul>
+<li><code>Exists(true)</code> makes an <code>update()</code> or a <code>delete()</code> fail with <code>NOT_FOUND</code> on a document that does not
+exist, so the update never creates it;</li>
+<li><code>Exists(false)</code> makes an <code>update()</code> fail with <code>ALREADY_EXISTS</code> on a document that exists, so it only
+creates;</li>
+<li><code>UpdateTime</code> is described under <a href="#concurrent-writes-to-one-document">Concurrent writes to one document</a>.</li>
+</ul>
 <h2 id="concurrent-writes-to-one-document"><a class="header" href="#concurrent-writes-to-one-document">Concurrent writes to one document</a></h2>
 <p>Single writes to the same document are applied one after another, and the last one wins. There is no conflict error
 between them: an <code>update()</code> overwrites the fields an earlier write stored, whether or not its sender saw that write.

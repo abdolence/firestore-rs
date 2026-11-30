@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
+            window.path_to_searchindex_js = "searchindex-333516a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -425,13 +425,15 @@ on one fails with
 <tr><td><code>INSERT OR REPLACE INTO books (__name__, title) VALUES ('b1', 'A')</code></td><td>an upsert: it creates the document or replaces the stored one, and fields not listed are gone</td></tr>
 <tr><td><code>INSERT .. ON CONFLICT (__name__) DO NOTHING</code></td><td>an insert of the rows that have no stored document</td></tr>
 <tr><td><code>INSERT .. ON CONFLICT (__name__) DO UPDATE SET stock = stock + excluded.stock</code></td><td>an upsert that sets the listed fields of a stored document</td></tr>
-<tr><td><code>UPDATE books SET stock = 0, dims.w = 2 WHERE ..</code></td><td>an update of the selected documents; a dotted target sets a nested field</td></tr>
+<tr><td><code>UPDATE books SET stock = 0, dims.w = 2 WHERE ..</code></td><td>an update of the selected documents, which creates none; a dotted target sets a nested field</td></tr>
 <tr><td><code>DELETE FROM books WHERE ..</code></td><td>a delete of the selected documents</td></tr>
 </tbody>
 </table>
 </div>
-<p>The rules of each statement, <code>ON CONFLICT</code> in detail, concurrent writes and the size limit of a
-write are in <a href="./sql/writes.html">Writes and ON CONFLICT</a>.</p>
+<p>What each statement does with a document that does not exist and with one that does is in
+<a href="./pipeline-writes.html#choosing-a-write">Choosing a write</a>. The rules of each statement, <code>ON CONFLICT</code>
+in detail, concurrent writes and the size limit of a write are in
+<a href="./sql/writes.html">Writes and ON CONFLICT</a>.</p>
 <h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
 <p>A text that does not parse, a construct that is refused, a parameter bound on one side only, and a
 statement that the options refuse all fail with <code>InvalidParametersError</code>, before any request. Its

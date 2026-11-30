@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-30c4d4f9.js";
+            window.path_to_searchindex_js = "../searchindex-333516a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-eb270675.js"></script>
@@ -192,7 +192,8 @@ collection and a path outside it is refused; the rows of a <code>SELECT</code> k
 they were read from. A row without <code>__name__</code> gets an ID from Firestore. A column list over a
 <code>SELECT</code> renames its columns by position, and is refused over <code>*</code>;</li>
 <li><code>UPDATE</code> and <code>DELETE</code> require a <code>WHERE</code>, as in BigQuery, and <code>WHERE TRUE</code> selects every
-document. The target is one collection. <code>UPDATE .. SET __name__</code> is refused;</li>
+document. The target is one collection. <code>UPDATE .. SET __name__</code> is refused. An <code>UPDATE</code> writes
+the documents that exist and selects, and creates none;</li>
 <li>the same ID twice in one statement fails with <code>INVALID_ARGUMENT</code>, “Multiple mutations per key
 are not allowed”, and nothing is written.</li>
 </ul>
@@ -206,7 +207,10 @@ target: a row that gives another document the same value in one fails with <code
 before any request;</li>
 <li>in <code>DO UPDATE</code>, <code>excluded.col</code> is a field of the new row, and a bare column is a field of the
 stored document. A <code>WHERE</code> on <code>DO UPDATE</code> leaves the stored document unchanged, and does not
-count it, when it is false for it;</li>
+count it, when it is false for it. The new row is written whole only when no document of that
+name is stored; otherwise the <code>SET</code> fields are the only ones that change, and a field of the new
+row that <code>SET</code> does not name is dropped, see
+<a href="../pipeline-writes.html#choosing-a-write">Choosing a write</a>;</li>
 <li>the lookup of the stored document by its name is bounded by the rows written. In <code>ON CONFLICT</code>,
 rows of a <code>SELECT</code> from another collection are matched by their ID, which scans the target
 collection once per row, and so need <code>.allow_subqueries()</code>;</li>

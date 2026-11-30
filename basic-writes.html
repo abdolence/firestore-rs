@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
+            window.path_to_searchindex_js = "searchindex-333516a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -245,8 +245,9 @@ let generated_id: Option&lt;String&gt; = created.id;
 </span><span class="boring">}</span></code></pre>
 <h2 id="updating-a-document"><a class="header" href="#updating-a-document">Updating a document</a></h2>
 <p><code>update()</code> writes the object to the document with the given ID. Without <code>.fields(..)</code> the object
-replaces the whole document, and the fields it does not have are removed. With <code>.fields(..)</code> only
-the listed fields are written, and the rest of the stored document is left as it is:</p>
+replaces the whole document, and the fields it does not have are removed. With <code>.fields(..)</code>, the
+field mask of the write, only the listed fields are written, and the rest of the stored document
+is left as it is:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
 </span><span class="boring">#[derive(Debug, Clone, Deserialize, Serialize)]
@@ -281,10 +282,15 @@ let object_updated: MyTestStructure = db
     .await?;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
+<p>A path in <code>.fields(..)</code> such as <code>address.city</code> sets one field inside a stored map, and <code>address</code>
+replaces the whole map. A listed field that the object does not have is removed from the stored
+document.</p>
 <p><code>update()</code> also creates the document when it does not exist yet, and then stores only the listed
 fields when <code>.fields(..)</code> is given. Add a precondition to make it fail on a missing document, or
 to make it create only, see <a href="./preconditions.html">Update/delete preconditions</a>. Server side
-changes such as incrementing a number are in <a href="./document-transformations.html">Document transformations</a>.</p>
+changes such as incrementing a number are in <a href="./document-transformations.html">Document transformations</a>.
+How <code>insert()</code> and <code>update()</code> compare with the writes of pipelines and SQL is in
+<a href="./pipeline-writes.html#choosing-a-write">Choosing a write</a>.</p>
 <h2 id="deleting-a-document"><a class="header" href="#deleting-a-document">Deleting a document</a></h2>
 <p><code>delete()</code> removes the document with the given ID. Deleting a document that does not exist is not
 an error:</p>
@@ -314,8 +320,8 @@ single write, and neither does the library. Lower the rate of writes to that doc
 <li><code>ALREADY_EXISTS</code>, as <code>FirestoreError::DataConflictError</code>: an <code>insert()</code> of an ID that exists, or an <code>update()</code> with
 <code>Exists(false)</code> on a document that exists. After a retried write it can mean that the first attempt created the
 document;</li>
-<li><code>NOT_FOUND</code>, as <code>FirestoreError::DataNotFoundError</code>: a <code>delete()</code> with <code>Exists(true)</code> on a document that does not
-exist. After a retried <code>delete()</code> it can mean that the first attempt deleted the document;</li>
+<li><code>NOT_FOUND</code>, as <code>FirestoreError::DataNotFoundError</code>: an <code>update()</code> or a <code>delete()</code> with <code>Exists(true)</code> on a
+document that does not exist. After a retried <code>delete()</code> it can mean that the first attempt deleted the document;</li>
 <li><code>FAILED_PRECONDITION</code>: the precondition of the write did not hold, see
 <a href="./preconditions.html">Update/delete preconditions</a>. After a retried write with an <code>UpdateTime</code> precondition it can mean
 that the first attempt was applied.</li>

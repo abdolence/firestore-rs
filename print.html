@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
+            window.path_to_searchindex_js = "searchindex-333516a1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -1690,8 +1690,9 @@ let generated_id: Option&lt;String&gt; = created.id;
 </span><span class="boring">}</span></code></pre>
 <h2 id="updating-a-document"><a class="header" href="#updating-a-document">Updating a document</a></h2>
 <p><code>update()</code> writes the object to the document with the given ID. Without <code>.fields(..)</code> the object
-replaces the whole document, and the fields it does not have are removed. With <code>.fields(..)</code> only
-the listed fields are written, and the rest of the stored document is left as it is:</p>
+replaces the whole document, and the fields it does not have are removed. With <code>.fields(..)</code>, the
+field mask of the write, only the listed fields are written, and the rest of the stored document
+is left as it is:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
 </span><span class="boring">#[derive(Debug, Clone, Deserialize, Serialize)]
@@ -1726,10 +1727,15 @@ let object_updated: MyTestStructure = db
     .await?;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
+<p>A path in <code>.fields(..)</code> such as <code>address.city</code> sets one field inside a stored map, and <code>address</code>
+replaces the whole map. A listed field that the object does not have is removed from the stored
+document.</p>
 <p><code>update()</code> also creates the document when it does not exist yet, and then stores only the listed
 fields when <code>.fields(..)</code> is given. Add a precondition to make it fail on a missing document, or
 to make it create only, see <a href="#updatedelete-preconditions">Update/delete preconditions</a>. Server side
-changes such as incrementing a number are in <a href="#document-transformations">Document transformations</a>.</p>
+changes such as incrementing a number are in <a href="#document-transformations">Document transformations</a>.
+How <code>insert()</code> and <code>update()</code> compare with the writes of pipelines and SQL is in
+<a href="#choosing-a-write">Choosing a write</a>.</p>
 <h2 id="deleting-a-document"><a class="header" href="#deleting-a-document">Deleting a document</a></h2>
 <p><code>delete()</code> removes the document with the given ID. Deleting a document that does not exist is not
 an error:</p>
@@ -1759,8 +1765,8 @@ single write, and neither does the library. Lower the rate of writes to that doc
 <li><code>ALREADY_EXISTS</code>, as <code>FirestoreError::DataConflictError</code>: an <code>insert()</code> of an ID that exists, or an <code>update()</code> with
 <code>Exists(false)</code> on a document that exists. After a retried write it can mean that the first attempt created the
 document;</li>
-<li><code>NOT_FOUND</code>, as <code>FirestoreError::DataNotFoundError</code>: a <code>delete()</code> with <code>Exists(true)</code> on a document that does not
-exist. After a retried <code>delete()</code> it can mean that the first attempt deleted the document;</li>
+<li><code>NOT_FOUND</code>, as <code>FirestoreError::DataNotFoundError</code>: an <code>update()</code> or a <code>delete()</code> with <code>Exists(true)</code> on a
+document that does not exist. After a retried <code>delete()</code> it can mean that the first attempt deleted the document;</li>
 <li><code>FAILED_PRECONDITION</code>: the precondition of the write did not hold, see
 <a href="#updatedelete-preconditions">Update/delete preconditions</a>. After a retried write with an <code>UpdateTime</code> precondition it can mean
 that the first attempt was applied.</li>
@@ -2132,6 +2138,13 @@ applied, see <a href="#single-writes">Single writes</a>.</p>
 <span class="boring">let _ = object_updated;
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
+<ul>
+<li><code>Exists(true)</code> makes an <code>update()</code> or a <code>delete()</code> fail with <code>NOT_FOUND</code> on a document that does not
+exist, so the update never creates it;</li>
+<li><code>Exists(false)</code> makes an <code>update()</code> fail with <code>ALREADY_EXISTS</code> on a document that exists, so it only
+creates;</li>
+<li><code>UpdateTime</code> is described under <a href="#concurrent-writes-to-one-document">Concurrent writes to one document</a>.</li>
+</ul>
 <h2 id="concurrent-writes-to-one-document"><a class="header" href="#concurrent-writes-to-one-document">Concurrent writes to one document</a></h2>
 <p>Single writes to the same document are applied one after another, and the last one wins. There is no conflict error
 between them: an <code>update()</code> overwrites the fields an earlier write stored, whether or not its sender saw that write.
@@ -3078,15 +3091,49 @@ database too, and it can be buffered in a transaction. What a pipeline write cos
 <li>a transaction takes pipeline writes or buffered writes, not both, see
 <a href="#writes-in-a-transaction">Writes in a transaction</a>.</li>
 </ul>
+<h2 id="choosing-a-write"><a class="header" href="#choosing-a-write">Choosing a write</a></h2>
+<p>Writes differ in two things: whether they create a document that does not exist, and what they
+leave of a stored one. A row is a document as the pipeline yields it, read from a source or given
+as a literal. Core writes give the same result on a Standard and on an Enterprise edition
+database; pipeline and SQL writes need Enterprise.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Write</th><th>Document does not exist</th><th>Document exists</th></tr>
+</thead>
+<tbody>
+<tr><td>Core <code>update()</code></td><td>Creates it from the object</td><td>Replaces it with the object</td></tr>
+<tr><td>Core <code>update().fields(..)</code></td><td>Creates it with the listed fields</td><td>Sets the listed fields and keeps the others. A listed field that the object lacks is removed. A path such as <code>address.city</code> sets one field inside a stored map; listing <code>address</code> replaces the map</td></tr>
+<tr><td>Core <code>update()</code> with <code>Exists(true)</code></td><td>Fails with <code>NOT_FOUND</code></td><td>Writes as without the precondition</td></tr>
+<tr><td>Core <code>update()</code> with <code>Exists(false)</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>Core <code>insert()</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>Pipeline <code>update(..)</code></td><td>Writes nothing and counts 0</td><td>Sets the fields it returns and keeps the others. An alias such as <code>address.city</code> sets one field inside a stored map, and a map value replaces the map</td></tr>
+<tr><td>Pipeline <code>update(..)</code> with <code>.literals(..)</code></td><td>Counts 0; in an atomic write it fails with <code>NOT_FOUND</code></td><td>Replaces the stored fields with those of the row, then sets the fields it returns</td></tr>
+<tr><td>Pipeline <code>insert()</code></td><td>Creates it from the row</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>Pipeline <code>upsert(..)</code></td><td>Creates it from the row, with the fields it returns set</td><td>Replaces it with the row, with the fields it returns set</td></tr>
+<tr><td>SQL <code>UPDATE .. SET ..</code></td><td>Writes nothing and counts 0</td><td>Sets the listed fields and keeps the others; <code>SET address.city = ..</code> sets one field inside a stored map</td></tr>
+<tr><td>SQL <code>INSERT</code></td><td>Creates it</td><td>Fails with <code>ALREADY_EXISTS</code></td></tr>
+<tr><td>SQL <code>INSERT OR REPLACE</code></td><td>Creates it</td><td>Replaces it with the new row</td></tr>
+<tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..</code></td><td>Creates it from the whole new row and does not apply <code>SET</code></td><td>Sets the <code>SET</code> fields and keeps every other field, including those the new row has. A false <code>WHERE</code> leaves it unchanged and counts 0</td></tr>
+<tr><td>SQL <code>INSERT .. ON CONFLICT (__name__) DO NOTHING</code></td><td>Creates it</td><td>Leaves it unchanged and counts 0</td></tr>
+</tbody>
+</table>
+</div>
+<p>Only an <code>update</code> pipeline and an <code>UPDATE</code> statement select stored documents and write what they
+select, so a document that does not exist is not there to write. Core’s <code>update()</code> names the
+document by its ID, and creates it unless a precondition says otherwise.</p>
+<p>To create a document or change some fields of a stored one in a single write, use Core’s
+<code>update().fields(..)</code> for one ID, and <code>ON CONFLICT .. DO UPDATE</code> for the rows of a <code>SELECT</code> or of
+<code>VALUES</code>. A pipeline <code>upsert</code> replaces the stored document, and has no write that merges into it.
+See <a href="#on-conflict">ON CONFLICT</a>.</p>
 <h2 id="the-four-writes"><a class="header" href="#the-four-writes">The four writes</a></h2>
 <ul>
 <li><code>delete()</code> deletes each selected document;</li>
-<li><code>update(|e| [..])</code> sets the fields it returns on each selected document, and leaves its other
-fields. Each item needs an alias unless it is a field. Its source is named with <code>.in_col(..)</code>,
-and <code>.documents(..)</code>, <code>.literals(..)</code> and <code>.database()</code> are available too;</li>
-<li><code>insert()</code> creates each document, and fails with <code>ALREADY_EXISTS</code> when one exists;</li>
-<li><code>upsert(|e| [..])</code> creates each document or replaces a stored one, with the fields it returns
-set on it. The stored document is replaced, not merged into.</li>
+<li><code>update(|e| [..])</code> sets the fields it returns on each selected document. Each item needs an
+alias unless it is a field. Its source is named with <code>.in_col(..)</code>, and <code>.documents(..)</code>,
+<code>.literals(..)</code> and <code>.database()</code> are available too;</li>
+<li><code>insert()</code> writes each row as a new document;</li>
+<li><code>upsert(|e| [..])</code> writes each row as a document, with the fields it returns set on it.</li>
 </ul>
 <p><code>insert</code> and <code>upsert</code> write to the collection that <code>.into("archive")</code> names, relative to the
 database’s documents root, so it can be a path such as <code>"restaurants/rest-01/reviews"</code>.
@@ -3128,10 +3175,9 @@ let updated = db
 with <code>INVALID_ARGUMENT</code>.</p>
 <h2 id="atomic-writes"><a class="header" href="#atomic-writes">Atomic writes</a></h2>
 <p><code>.execute()</code> writes each document on its own. A failure stops the run and can leave part of the
-documents written. An <code>update</code> of a document that does not exist writes nothing and counts 0.</p>
+documents written.</p>
 <p><code>.atomic()</code> runs the write in a transaction of its own that commits as soon as the write is done,
-so the write applies in full or not at all. An <code>update</code> of a missing document then fails with
-<code>NOT_FOUND</code>:</p>
+so the write applies in full or not at all:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
 </span>let archived = db
@@ -3479,13 +3525,15 @@ on one fails with
 <tr><td><code>INSERT OR REPLACE INTO books (__name__, title) VALUES ('b1', 'A')</code></td><td>an upsert: it creates the document or replaces the stored one, and fields not listed are gone</td></tr>
 <tr><td><code>INSERT .. ON CONFLICT (__name__) DO NOTHING</code></td><td>an insert of the rows that have no stored document</td></tr>
 <tr><td><code>INSERT .. ON CONFLICT (__name__) DO UPDATE SET stock = stock + excluded.stock</code></td><td>an upsert that sets the listed fields of a stored document</td></tr>
-<tr><td><code>UPDATE books SET stock = 0, dims.w = 2 WHERE ..</code></td><td>an update of the selected documents; a dotted target sets a nested field</td></tr>
+<tr><td><code>UPDATE books SET stock = 0, dims.w = 2 WHERE ..</code></td><td>an update of the selected documents, which creates none; a dotted target sets a nested field</td></tr>
 <tr><td><code>DELETE FROM books WHERE ..</code></td><td>a delete of the selected documents</td></tr>
 </tbody>
 </table>
 </div>
-<p>The rules of each statement, <code>ON CONFLICT</code> in detail, concurrent writes and the size limit of a
-write are in <a href="#writes-and-on-conflict">Writes and ON CONFLICT</a>.</p>
+<p>What each statement does with a document that does not exist and with one that does is in
+<a href="#choosing-a-write">Choosing a write</a>. The rules of each statement, <code>ON CONFLICT</code>
+in detail, concurrent writes and the size limit of a write are in
+<a href="#writes-and-on-conflict">Writes and ON CONFLICT</a>.</p>
 <h2 id="errors"><a class="header" href="#errors">Errors</a></h2>
 <p>A text that does not parse, a construct that is refused, a parameter bound on one side only, and a
 statement that the options refuse all fail with <code>InvalidParametersError</code>, before any request. Its
@@ -3892,7 +3940,8 @@ collection and a path outside it is refused; the rows of a <code>SELECT</code> k
 they were read from. A row without <code>__name__</code> gets an ID from Firestore. A column list over a
 <code>SELECT</code> renames its columns by position, and is refused over <code>*</code>;</li>
 <li><code>UPDATE</code> and <code>DELETE</code> require a <code>WHERE</code>, as in BigQuery, and <code>WHERE TRUE</code> selects every
-document. The target is one collection. <code>UPDATE .. SET __name__</code> is refused;</li>
+document. The target is one collection. <code>UPDATE .. SET __name__</code> is refused. An <code>UPDATE</code> writes
+the documents that exist and selects, and creates none;</li>
 <li>the same ID twice in one statement fails with <code>INVALID_ARGUMENT</code>, “Multiple mutations per key
 are not allowed”, and nothing is written.</li>
 </ul>
@@ -3906,7 +3955,10 @@ target: a row that gives another document the same value in one fails with <code
 before any request;</li>
 <li>in <code>DO UPDATE</code>, <code>excluded.col</code> is a field of the new row, and a bare column is a field of the
 stored document. A <code>WHERE</code> on <code>DO UPDATE</code> leaves the stored document unchanged, and does not
-count it, when it is false for it;</li>
+count it, when it is false for it. The new row is written whole only when no document of that
+name is stored; otherwise the <code>SET</code> fields are the only ones that change, and a field of the new
+row that <code>SET</code> does not name is dropped, see
+<a href="#choosing-a-write">Choosing a write</a>;</li>
 <li>the lookup of the stored document by its name is bounded by the rows written. In <code>ON CONFLICT</code>,
 rows of a <code>SELECT</code> from another collection are matched by their ID, which scans the target
 collection once per row, and so need <code>.allow_subqueries()</code>;</li>
