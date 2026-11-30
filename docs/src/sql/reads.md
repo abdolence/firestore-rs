@@ -151,6 +151,9 @@ dropped, so a statement does not run with a clause missing.
 | Window functions, `QUALIFY`, `WINDOW` | pipelines have no window stage |
 | `INTERSECT`, `EXCEPT`, `UNION BY NAME` | pipelines have no set stage for them |
 | `RIGHT JOIN`, `FULL JOIN` | no pipeline form keeps the unmatched rows of the joined side |
+| `LEFT JOIN UNNEST(..)`, `UNNEST` of several arrays, `UNNEST` as the first source of a `FROM` or in the `FROM` of a subquery | no pipeline form: `unnest` outputs the elements of an array of the row before it |
+| `UNNEST(..)` without an alias | the alias names the elements, see [Unnest](#unnest) |
+| `UNNEST(..) WITH ORDINALITY` | does not parse in the BigQuery dialect; `WITH OFFSET` numbers the elements from 0 |
 | `JOIN .. USING`, `NATURAL JOIN`, a join without `ON`, `LATERAL` | write the condition in `ON` |
 | `CAST`, `SAFE_CAST`, typed literals such as `TIMESTAMP '..'`, `INTERVAL`, `STRUCT` | no pipeline function converts a type; bind a typed parameter instead |
 | `DISTINCT ON`, `GROUP BY ALL`, `ROLLUP`, `CUBE`, `GROUPING SETS` | no pipeline stage keeps one row per key or groups in these ways |
@@ -270,3 +273,115 @@ Rules that follow from it:
   rows, where the lookup by name reads 2;
 - a join over a large collection that is run for analysis belongs in BigQuery. Firestore joins fit
   a left side that a filter has narrowed to a few documents.
+
+## Unnest
+
+`UNNEST(array) AS element` after a table in the `FROM` outputs a row for each element of an array of
+the row, with the row's own columns repeated. It translates to the `unnest` stage of
+[pipelines](../pipeline-aggregations-and-joins.md#unnest), and these examples read the `books` and
+`authors` documents defined there.
+
+The three spellings of the join are the same: `CROSS JOIN UNNEST(..) AS element`, a comma, and
+`[INNER] JOIN UNNEST(..) AS element ON condition`. The alias names the elements, and the query reads
+them by that bare name. `WITH OFFSET AS pos` adds the element's position, counted from 0, and
+`WITH OFFSET` alone names it `offset`. The array is an array field of the row, a parameter or an
+array expression.
+
+```rust,no_run
+# use firestore::*;
+# use serde::Deserialize;
+# #[derive(Debug, Clone, Deserialize)]
+# struct BookTag { title: String, tag: String, pos: i64 }
+# async fn example(db: FirestoreDb) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+let tags: Vec<BookTag> = db
+    .fluent()
+    .sql(
+        "SELECT b.title, tag, pos FROM books AS b \
+         CROSS JOIN UNNEST(b.tags) AS tag WITH OFFSET AS pos \
+         ORDER BY b.title, pos",
+    )
+    .obj()
+    .query()
+    .await?;
+# let _ = tags;
+# Ok(())
+# }
+```
+
+The rows are the 8 of the pipeline example: Dune with `politics`, `desert` and `ecology` at 0, 1
+and 2, then Good Omens and Small Gods with their tags. A book with an empty array has no row. A
+`WHERE` on `tag` or `pos` filters the elements, and `GROUP BY tag` groups them:
+
+```rust,no_run
+# use firestore::*;
+# use serde::Deserialize;
+# #[derive(Debug, Clone, Deserialize)]
+# struct TagCount { tag: String, books: i64 }
+# async fn example(db: FirestoreDb) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+let counts: Vec<TagCount> = db
+    .fluent()
+    .sql(
+        "SELECT tag, COUNT(*) AS books FROM books AS b CROSS JOIN UNNEST(b.tags) AS tag \
+         GROUP BY tag ORDER BY books DESC, tag",
+    )
+    .obj()
+    .query()
+    .await?;
+# let _ = counts;
+# Ok(())
+# }
+```
+
+`comedy` and `fantasy` count 2 books each, and `desert`, `ecology`, `politics` and `religion` 1.
+
+### Joining an array of references
+
+A join into another collection on `__name__ IN UNNEST(array)` outputs a row for each referenced
+document of an array of references. It is a join and not an unnest, so it needs
+`.allow_subqueries()` as any [join](#joins-and-subqueries), and it reads the referenced documents
+by name for each row of the left side. A `LEFT JOIN` keeps the books without a match, with the
+columns of the author absent:
+
+```rust,no_run
+# use firestore::*;
+# use serde::Deserialize;
+# #[derive(Debug, Clone, Deserialize)]
+# struct BookAuthor { title: String, author: Option<String> }
+# async fn example(db: FirestoreDb) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+let rows: Vec<BookAuthor> = db
+    .fluent()
+    .sql(
+        "SELECT b.title, a.name AS author FROM books AS b \
+         LEFT JOIN authors AS a ON a.__name__ IN UNNEST(b.author_refs) \
+         ORDER BY b.title, author",
+    )
+    .options(FirestoreSqlOptions::new().allow_subqueries())
+    .obj()
+    .query()
+    .await?;
+# let _ = rows;
+# Ok(())
+# }
+```
+
+| `title` | `author` |
+|---|---|
+| Anonymous notes | |
+| Dune | Frank Herbert |
+| Good Omens | Neil Gaiman |
+| Good Omens | Terry Pratchett |
+| Small Gods | Terry Pratchett |
+
+With `JOIN` in place of `LEFT JOIN`, "Anonymous notes" is not in the result. The joined rows group
+and aggregate as any others: `SELECT a.name AS author, COUNT(*) AS books .. GROUP BY a.name`
+returns Terry Pratchett with 2 books, and Frank Herbert and Neil Gaiman with 1. An `UNNEST` of an array of
+the books can come before the join, and one of an array of the joined table after it.
+
+Rules for the join:
+
+- the array must hold references. `ON a.__name__ IN UNNEST(b.author_ids)` over an array of ID
+  strings matches no document, and returns no row without an error;
+- the element of an `UNNEST` cannot be compared in the `ON` of a join into a table. `ON a.__name__ =
+  author` with `CROSS JOIN UNNEST(b.author_refs) AS author` before it is refused, with "author could
+  be a column of either side of the join: write it as `table.author`", and no table holds the
+  element. Put the array in the `ON` as above.

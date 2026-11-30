@@ -152,25 +152,111 @@ let names = db
 ## Unnest
 
 `.unnest()` outputs one document per element of an array field, with the element under the alias
-of the selection. `.unnest_with_index_field()` also outputs each element's position in the array.
-A selection without an alias replaces the array field with its elements:
+of the selection. `.unnest_with_index_field()` also outputs each element's position in the array,
+counted from 0. A selection without an alias replaces the array field with its elements.
+
+The examples here and in the [SQL chapter](./sql/reads.md#unnest) read these `books`, which hold
+the references to their `authors` in `author_refs`:
+
+| `title` | `tags` | `author_refs` |
+|---|---|---|
+| Good Omens | comedy, fantasy | `authors/terry-pratchett`, `authors/neil-gaiman` |
+| Dune | politics, desert, ecology | `authors/frank-herbert` |
+| Small Gods | comedy, fantasy, religion | `authors/terry-pratchett` |
+| Anonymous notes | | |
+
+and these `authors`:
+
+| Document | `name` | `country` |
+|---|---|---|
+| `authors/terry-pratchett` | Terry Pratchett | UK |
+| `authors/neil-gaiman` | Neil Gaiman | UK |
+| `authors/frank-herbert` | Frank Herbert | US |
+
+Each tag becomes a document of its own, next to the title and its position:
 
 ```rust,no_run
 # use firestore::*;
+# use serde::Deserialize;
+# #[derive(Debug, Clone, Deserialize)]
+# struct BookTag { title: String, tag: String, tag_index: i64 }
 # async fn example(db: FirestoreDb) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-let tags = db
+let tags: Vec<BookTag> = db
     .fluent()
     .pipeline()
     .select()
     .from("books")
     .unnest_with_index_field(|e| e.field("tags").alias("tag"), "tag_index")
     .fields(|e| [e.field("title"), e.field("tag"), e.field("tag_index")])
+    .sort(|e| [e.field("title").asc(), e.field("tag_index").asc()])
+    .obj()
     .query()
     .await?;
 # let _ = tags;
 # Ok(())
 # }
 ```
+
+The query returns 8 documents:
+
+| `title` | `tag` | `tag_index` |
+|---|---|---|
+| Dune | politics | 0 |
+| Dune | desert | 1 |
+| Dune | ecology | 2 |
+| Good Omens | comedy | 0 |
+| Good Omens | fantasy | 1 |
+| Small Gods | comedy | 0 |
+| Small Gods | fantasy | 1 |
+| Small Gods | religion | 2 |
+
+Firestore answers an array that has no elements, a missing field and a value that is not an array
+in these ways:
+
+- a document with an empty array outputs nothing: "Anonymous notes" is not in the result above;
+- a document without the field is output as it is, with no field for the element;
+- a value that is not an array is the one element of itself.
+
+The stages after `.unnest()` see one document per element, so `.filter()`, `.sort()` and the
+aggregations work on the elements. This counts the books of each tag:
+
+```rust,no_run
+# use firestore::*;
+# use serde::Deserialize;
+# #[derive(Debug, Clone, Deserialize)]
+# struct TagCount { tag: String, books: i64 }
+# async fn example(db: FirestoreDb) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+let counts: Vec<TagCount> = db
+    .fluent()
+    .pipeline()
+    .select()
+    .from("books")
+    .unnest(|e| e.field("tags").alias("tag"))
+    .aggregate_grouped(
+        |e| [e.field("tag")],
+        |e| [e.count_all().alias("books")],
+    )
+    .sort(|e| [e.field("books").desc(), e.field("tag").asc()])
+    .obj()
+    .query()
+    .await?;
+# let _ = counts;
+# Ok(())
+# }
+```
+
+| `tag` | `books` |
+|---|---|
+| comedy | 2 |
+| fantasy | 2 |
+| desert | 1 |
+| ecology | 1 |
+| politics | 1 |
+| religion | 1 |
+
+A condition on the element, such as `.filter(|q| q.field("tag").eq("comedy"))`, keeps the
+documents of the elements that match, and one on the position, `tag_index` equal to 0, keeps the
+first element of each array.
 
 ## Replacing documents
 
@@ -406,3 +492,65 @@ pipeline, so it needs no variable. Only a subquery or a `union` branch can start
 top-level pipeline that does does not compile.
 
 Full example available [here](https://github.com/abdolence/firestore-rs/blob/master/examples/pipeline-join.rs).
+
+### Joining an array of references
+
+A field that holds an array of document references joins to the referenced documents with a
+subquery that filters `__name__` with `is_in`. A variable carries the array into the subquery, and
+`.unnest()` of the subquery's result outputs one document per referenced document. This reads the
+`books` and `authors` of [Unnest](#unnest):
+
+```rust,no_run
+# use firestore::*;
+# use serde::Deserialize;
+# #[derive(Debug, Clone, Deserialize)]
+# struct BookAuthor { title: String, author: String, country: String }
+# async fn example(db: FirestoreDb) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+let rows: Vec<BookAuthor> = db
+    .fluent()
+    .pipeline()
+    .select()
+    .from("books")
+    .define_variables(|e| [e.field("author_refs").alias("refs")])
+    .add_fields(|e| {
+        [e.array_subquery(|p| {
+            p.from("authors")
+                .filter(|q| q.field("__name__").is_in(q.variable("refs")))
+                .fields(|e| [e.field("name"), e.field("country")])
+        })
+        .alias("author")]
+    })
+    .unnest(|e| e.field("author"))
+    .fields(|e| {
+        [
+            FirestoreSelection::from(e.field("title")),
+            e.field("author.name").alias("author"),
+            e.field("author.country").alias("country"),
+        ]
+    })
+    .sort(|e| [e.field("title").asc(), e.field("author").asc()])
+    .obj()
+    .query()
+    .await?;
+# let _ = rows;
+# Ok(())
+# }
+```
+
+| `title` | `author` | `country` |
+|---|---|---|
+| Dune | Frank Herbert | US |
+| Good Omens | Neil Gaiman | UK |
+| Good Omens | Terry Pratchett | UK |
+| Small Gods | Terry Pratchett | UK |
+
+"Anonymous notes" has no references, so `.unnest()` outputs nothing for it. Without `.unnest()`, each
+book stays one document, and `author` is the array of its authors, empty for "Anonymous notes".
+
+Notes on the join:
+
+- `is_in` of the array reads the referenced documents by name for each book. Unnesting the
+  references first and comparing `__name__` with `eq` to a variable that holds one of them scans
+  the whole `authors` collection for each element, see [Join cost](./sql/reads.md#join-cost);
+- the array must hold references. An array of ID strings matches no document, and the subquery
+  returns an empty array without an error.
