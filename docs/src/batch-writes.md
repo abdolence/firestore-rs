@@ -138,5 +138,7 @@ precondition fails just that one write; on the streaming writer it fails the who
 ## On the Enterprise edition
 
 An Enterprise edition database can hold unique indexes, which refuse a write that would give two
-documents the same entry. Such a write returns `DataConflictError`, see
+documents the same entry. The simple writer reports a refused write as the status code 6,
+`ALREADY_EXISTS`, in `statuses`, and the streaming writer ends its response stream with
+`DataConflictError`, see
 [Unique indexes](./index-management/ttl-and-enterprise.md#unique-indexes).

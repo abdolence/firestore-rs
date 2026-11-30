@@ -199,8 +199,9 @@ impl FirestoreCompositeIndex {
 
     /// Makes this a unique index: Firestore refuses a write that would give two documents the
     /// same entry in it, and the write fails with
-    /// [`DataConflictError`](crate::errors::FirestoreError::DataConflictError). Enterprise edition
-    /// only.
+    /// [`DataConflictError`](crate::errors::FirestoreError::DataConflictError). With several
+    /// fields, the combination of their values is unique. A Standard edition database answers
+    /// `INVALID_ARGUMENT`; only an Enterprise edition database builds one.
     #[inline]
     pub fn unique(mut self) -> Self {
         self.unique = true;

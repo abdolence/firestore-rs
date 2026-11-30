@@ -20,8 +20,12 @@ statements and what each runs as. This page holds the rules of each statement.
 
 ## ON CONFLICT
 
-- `ON CONFLICT` takes only the target `(__name__)`, since Firestore has no other unique
-  constraint, and `DO NOTHING` also accepts no target;
+- `ON CONFLICT` takes only the target `(__name__)`, and `DO NOTHING` also accepts no target. A
+  row conflicts with the stored document of the same name and with no other document. A
+  [unique index](../index-management/ttl-and-enterprise.md#unique-indexes) is not a conflict
+  target: a row that gives another document the same value in one fails with `DataConflictError`,
+  `ALREADY_EXISTS`, for `DO UPDATE` and for `DO NOTHING`, and `ON CONFLICT (email)` is refused
+  before any request;
 - in `DO UPDATE`, `excluded.col` is a field of the new row, and a bare column is a field of the
   stored document. A `WHERE` on `DO UPDATE` leaves the stored document unchanged, and does not
   count it, when it is false for it;

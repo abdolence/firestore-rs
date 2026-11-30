@@ -124,8 +124,9 @@ The kind of index sets what a column can be:
 - a column takes a direction or a mode, never both;
 - the options of a search index are those of
   [Search indexes](../index-management/search.md). The *density* of an index says which documents it
-  holds an entry for, see [Density](../index-management/ttl-and-enterprise.md#density), and a
-  *unique* index refuses a second document with the same values;
+  holds an entry for, see [Density](../index-management/ttl-and-enterprise.md#density). A *unique*
+  index of one column or more refuses a second document with the same values in all its columns,
+  see [Unique indexes](../index-management/ttl-and-enterprise.md#unique-indexes);
 - `IF NOT EXISTS` makes an index that already exists the outcome instead of an error: the statement
   returns the listed index that the definition matches. Without a wait it comes back in the state
   Firestore lists; with a wait, an index another caller is still building is returned once it is
