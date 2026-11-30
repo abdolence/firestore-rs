@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-164f283f.js";
+            window.path_to_searchindex_js = "searchindex-003e1564.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -272,6 +272,10 @@ database; pipeline and SQL writes need Enterprise.</p>
 <p>Only an <code>update</code> pipeline and an <code>UPDATE</code> statement select stored documents and write what they
 select, so a document that does not exist is not there to write. Core’s <code>update()</code> names the
 document by its ID, and creates it unless a precondition says otherwise.</p>
+<p>These are Firestore’s semantics, and the library adds no rule of its own. A Core <code>update()</code> goes to
+Firestore as an update <code>Write</code> of a commit, which creates a missing document unless an <code>exists</code>
+precondition is set. A pipeline write goes as Firestore’s <code>update</code>, <code>insert</code>, <code>upsert</code> or <code>delete</code>
+stage at the end of the pipeline, which writes the documents that the stages before it yield.</p>
 <p>To create a document or change some fields of a stored one in a single write, use Core’s
 <code>update().fields(..)</code> for one ID, and <code>ON CONFLICT .. DO UPDATE</code> for the rows of a <code>SELECT</code> or of
 <code>VALUES</code>. A pipeline <code>upsert</code> replaces the stored document, and has no write that merges into it.
