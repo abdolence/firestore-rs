@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0924e14d.js";
+            window.path_to_searchindex_js = "../searchindex-30c4d4f9.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9adac9e1.js"></script>
+        <script src="../toc-eb270675.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -308,7 +308,7 @@ retry, see <a href="../request-timeouts.html#retry-limits">Request timeouts</a>;
 <li>a pipeline <code>upsert</code> and SQL <code>INSERT OR REPLACE</code> replace the stored document, so its fields that
 the write does not set are gone;</li>
 <li>a write that a unique index refuses returns <code>DataConflictError</code>, except in a batch writer, see
-<a href="../index-management/ttl-and-enterprise.html#a-refused-write">Unique indexes</a>;</li>
+<a href="../index-management/unique.html#a-refused-write">Unique indexes</a>;</li>
 <li>Core transactions behave the same on both editions; under contention an Enterprise database,
 which is optimistic by default, aborts and retries transactions more often than a Standard one,
 see <a href="../transactions.html#on-the-enterprise-edition">Transactions</a>.</li>

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Composite and vector indexes - Firestore for Rust</title>
+        <title>Composite indexes - Firestore for Rust</title>
 
 
         <!-- Custom HTML head -->
@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0924e14d.js";
+            window.path_to_searchindex_js = "../searchindex-30c4d4f9.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9adac9e1.js"></script>
+        <script src="../toc-eb270675.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -178,7 +178,7 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="composite-and-vector-indexes"><a class="header" href="#composite-and-vector-indexes">Composite and vector indexes</a></h1>
+                        <h1 id="composite-indexes"><a class="header" href="#composite-indexes">Composite indexes</a></h1>
 <p><code>.composite()</code> builds the composite indexes of the collection group a statement owns, see
 <a href="../index-management.html">Index management</a> for the statement itself. Order a field with
 <code>.asc()</code>/<code>.desc()</code>, or mark it <code>.array_contains()</code>, and chain <code>.all_descendants()</code> onto the whole
@@ -212,33 +212,11 @@ index for a collection-group index rather than a single collection.</p>
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>On a Standard edition database Firestore takes a composite index of at least two fields, unless it
-is a single vector field on its own; an Enterprise edition database takes an index of one field, see
-<a href="./ttl-and-enterprise.html#the-enterprise-edition">TTL and the Enterprise edition</a>. Firestore answers
+is a single <a href="./vector.html">vector</a> field on its own; an Enterprise edition database takes an index of
+one field, see <a href="./single-field.html#on-the-enterprise-edition">Single-field indexes</a>. Firestore answers
 <code>INVALID_ARGUMENT</code> to an index it refuses, and <code>.plan()</code> and <code>.sync()</code> send it as declared. An index
 holds at most one <code>.array_contains()</code> field, which <code>.plan()</code> and <code>.sync()</code> check before anything is
 written, see <a href="../index-management.html#declaring-a-collection-groups-indexes">Declaring a collection group’s indexes</a>.</p>
-<h2 id="vector-indexes"><a class="header" href="#vector-indexes">Vector indexes</a></h2>
-<p>A <code>.vector(dimension)</code> field makes a vector index, which a Core
-<a href="../vector-search.html">vector search</a> needs on a Standard edition database. The dimension is the one
-every indexed vector in the field must have. A vector field must be the last field of the index it
-belongs to, and ordered fields can come before it:</p>
-<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
-</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
-</span>db.fluent()
-    .indexes()
-    .collection_group("articles")
-    .composite(|i| {
-        i.indexes([
-            i.index([i.field("embedding").vector(768)]),
-            i.index([i.field("category").asc(), i.field("embedding").vector(768)]),
-        ])
-    })
-    .sync()
-    .await?;
-<span class="boring">Ok(())
-</span><span class="boring">}</span></code></pre>
-<p>A vector index cannot be forced on a pipeline, and the pipeline <code>find_nearest</code> stage does not use
-it, see <a href="../editions/query-plans.html#known-table-scans">Query plans and cost</a>.</p>
 <h2 id="__name__-handling"><a class="header" href="#__name__-handling"><code>__name__</code> handling</a></h2>
 <p>On a Standard edition database, a composite index declared without <code>__name__</code> matches a listed
 index that has it where Firestore puts it: last in an ordinary index, or directly before the
@@ -247,58 +225,19 @@ vector field in a vector index. The direction of that <code>__name__</code> does
 when a query needs a specific direction; an explicit declaration then matches only a listed index
 with exactly the same fields, <code>__name__</code> included.</p>
 <p>An Enterprise edition database appends no <code>__name__</code>, so there a declaration matches only a
-listed index with exactly its fields.</p>
-<h2 id="single-field-overrides-standard-edition"><a class="header" href="#single-field-overrides-standard-edition">Single-field overrides (Standard edition)</a></h2>
-<p>A Standard edition database indexes every field on its own automatically. <code>.field_overrides()</code>
-builds single-field overrides of that: <code>.exempt()</code> removes a field from automatic single-field
-indexing entirely, and <code>.indexes([...])</code> replaces it with exactly the indexes listed. An
-Enterprise edition database has no automatic indexes to override, see
-<a href="./ttl-and-enterprise.html#the-enterprise-edition">TTL and the Enterprise edition</a>.</p>
-<h3 id="indexing-only-chosen-fields"><a class="header" href="#indexing-only-chosen-fields">Indexing only chosen fields</a></h3>
-<p><code>f.all_fields()</code> targets Firestore’s special <code>*</code> field path, scoped to the owned collection group.
-Combined with <code>.exempt()</code>, it excludes every field in the group from automatic single-field
-indexing; list the fields you do want indexed by name alongside it:</p>
-<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
-</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
-</span>db.fluent()
-    .indexes()
-    .collection_group("orders")
-    .field_overrides(|f| {
-        f.fields([
-            f.all_fields().exempt(),
-            f.field("customer_id").indexes([f.ascending()]),
-            f.field("status").indexes([f.ascending(), f.descending()]),
-        ])
-    })
-    .sync()
-    .await?;
-<span class="boring">Ok(())
-</span><span class="boring">}</span></code></pre>
-<p>A named field declared alongside <code>all_fields()</code> wins for that field, since it is more specific:
-this is how “everything except these fields” is expressed. Composite indexes are unaffected by
-<code>all_fields()</code>.</p>
-<p>There is no database-wide equivalent. A collection-group statement never reaches the
-<code>__default__</code> group’s own <code>*</code> field, so a default applied across every collection group at once is
-deliberately out of reach from this API.</p>
-<h3 id="a-field-override-replaces-the-whole-automatic-set"><a class="header" href="#a-field-override-replaces-the-whole-automatic-set">A field override replaces the whole automatic set</a></h3>
-<p>Declaring only <code>.array_contains()</code> on a field Firestore would otherwise also index for equality
-and ordering removes that automatic support: Firestore does not merge an override with its
-defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> always takes the whole set
-to maintain for a field, never one index to add to what is already there. An empty list, or
-<code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
-<p>Full examples available
-<a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-management.rs">here</a> and
-<a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-whitelist.rs">here</a>.</p>
+listed index with exactly its fields: <code>[a, b]</code> and <code>[a, b, __name__]</code> are two different indexes,
+and a statement can declare both.</p>
+<p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-management.rs">here</a>.</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../index-management.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../index-management/single-field.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../index-management/search.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../index-management/vector.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -308,11 +247,11 @@ to maintain for a field, never one index to add to what is already there. An emp
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../index-management.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../index-management/single-field.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../index-management/search.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../index-management/vector.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

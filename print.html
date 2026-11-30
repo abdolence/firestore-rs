@@ -37,10 +37,10 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0924e14d.js";
+            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9adac9e1.js"></script>
+        <script src="toc-eb270675.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -457,9 +457,7 @@ of each.</p>
 <p>An Enterprise edition database builds no index on its own, takes indexes of one field, unique
 indexes of one field or more, dense and sparse indexes, and search indexes. A Standard edition
 database indexes every field automatically, and takes single-field overrides. See
-<a href="#composite-and-vector-indexes">Composite and vector indexes</a>,
-<a href="#search-indexes-enterprise-edition">Search indexes</a> and
-<a href="#ttl-and-the-enterprise-edition">TTL and the Enterprise edition</a> for the rules, and
+<a href="#indexes-on-each-edition">Index management</a> for the rules of each kind of index, and
 <a href="#waiting-for-changes-to-finish">Waiting for changes to finish</a> for the build
 times to expect on each edition.</p>
 <h2 id="cost"><a class="header" href="#cost">Cost</a></h2>
@@ -1188,7 +1186,7 @@ favour of <code>.order()</code>.</p>
 <p>On Enterprise a Core query runs as a scan when no index covers it, where Standard fails with
 <code>FAILED_PRECONDITION</code>, and without <code>order_by</code> the order of its results is unspecified. An
 Enterprise edition database builds no single-field index on its own, so a query reads through an
-index only when one is declared, see <a href="#the-enterprise-edition">TTL and the Enterprise edition</a>.
+index only when one is declared, see <a href="#on-the-enterprise-edition-9">Single-field indexes</a>.
 <code>order_by</code> still leaves out the documents that lack the field, on both editions.</p>
 <p>A Core <code>.explain()</code> is rejected there with <code>INVALID_ARGUMENT</code>; the plan of a query comes from the
 same query written as a pipeline, see <a href="#query-plans-and-cost">Query plans and cost</a>. A scan is
@@ -3183,7 +3181,7 @@ bandwidth for writes”) or with <code>Aborted</code>. Wait, and send the write 
 after the one before.</p>
 <p>A TTL (time-to-live) policy suits retention better than a scheduled <code>delete</code>: Firestore deletes
 the documents itself once the timestamp in the policy’s field has passed, see
-<a href="#ttl-policy">TTL and the Enterprise edition</a>. The
+<a href="#ttl-policy">TTL policy</a>. The
 <a href="#bulk-delete">bulk delete</a> of the <code>admin</code> feature empties a whole collection.</p>
 <h2 id="writes-in-a-transaction"><a class="header" href="#writes-in-a-transaction">Writes in a transaction</a></h2>
 <p><code>execute_in_transaction(&amp;mut transaction)</code> runs the write in an open transaction, whether it comes
@@ -4064,7 +4062,7 @@ index cannot be named: <code>CREATE INDEX by_customer ON ..</code> is refused.</
 <li>a column takes a direction or a mode, never both;</li>
 <li>the options of a search index are those of
 <a href="#search-indexes-enterprise-edition">Search indexes</a>. The <em>density</em> of an index says which documents it
-holds an entry for, see <a href="#density">Density</a>. A <em>unique</em>
+holds an entry for, see <a href="#index-density">Density</a>. A <em>unique</em>
 index of one column or more refuses a second document with the same values in all its columns,
 see <a href="#unique-indexes">Unique indexes</a>;</li>
 <li><code>IF NOT EXISTS</code> makes an index that already exists the outcome instead of an error: the statement
@@ -5347,15 +5345,50 @@ read, until the next round.</li>
 outside your Rust code: through the console, <code>gcloud</code> or the Firebase CLI’s
 <code>firestore.indexes.json</code>. The library supports declaring them in Rust instead, next to the
 structs and queries that need them, and reconciling Firestore with one explicit call.</p>
-<p>This page covers the statement, its runs and its reports. The kinds of index have pages of their
+<p>There are two ways to manage indexes, both under <code>db.fluent().indexes()</code>:</p>
+<ul>
+<li>a <em>declaration</em> names one collection group, lists the indexes, overrides and TTL field it
+should have, and ends in <code>.plan()</code> or <code>.sync()</code>, see
+<a href="#declaring-a-collection-groups-indexes">Declaring a collection group’s indexes</a>. The pages of
+each kind of index show this form;</li>
+<li>the <em>one-off calls</em> <code>.list()</code>, <code>.create()</code>, <code>.delete()</code> and <code>.update_field()</code> act on one index or
+field and end in <code>.get()</code> or <code>.execute()</code>, see <a href="#one-index-at-a-time">One index at a time</a>.</li>
+</ul>
+<p>This page covers the statement, its runs and its reports. Each kind of index has a page of its
 own:</p>
 <ul>
-<li><a href="#composite-and-vector-indexes">Composite and vector indexes</a>, with the single-field overrides
-of the Standard edition;</li>
+<li><a href="#single-field-indexes">Single-field indexes</a>: the automatic indexes and overrides
+of the Standard edition, and the composite index of one field on Enterprise;</li>
+<li><a href="#composite-indexes">Composite indexes</a>;</li>
+<li><a href="#vector-indexes">Vector indexes</a>;</li>
+<li><a href="#unique-indexes">Unique indexes</a>, on the Enterprise edition;</li>
 <li><a href="#search-indexes-enterprise-edition">Search indexes</a>, on the Enterprise edition;</li>
-<li><a href="#ttl-and-the-enterprise-edition">TTL and the Enterprise edition</a>: the TTL policy, and
-the index rules of an Enterprise edition database, unique indexes and density.</li>
+<li><a href="#index-density">Index density</a>, which documents an index holds an entry for;</li>
+<li><a href="#ttl-policy">TTL policy</a>.</li>
 </ul>
+<h2 id="indexes-on-each-edition"><a class="header" href="#indexes-on-each-edition">Indexes on each edition</a></h2>
+<p>An Enterprise edition database builds no index on its own: there are no automatic single-field
+indexes, so every index a query needs is one the statement declares. <code>.plan()</code> and <code>.sync()</code> read
+the database’s edition once per call to match a declaration with a listed index, and send what the
+statement declares. Firestore answers what it refuses with <code>INVALID_ARGUMENT</code>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Index</th><th>Standard edition</th><th>Enterprise edition</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="#single-field-indexes">Single-field</a></td><td>automatic, with overrides</td><td>none; a composite index of one field</td></tr>
+<tr><td><a href="#composite-indexes">Composite</a></td><td>two fields or more</td><td>one field or more; no <code>__name__</code> appended</td></tr>
+<tr><td><a href="#vector-indexes">Vector</a></td><td>needed by a Core vector search</td><td>can be created; a Core vector search needs none</td></tr>
+<tr><td><a href="#unique-indexes">Unique</a></td><td>refused</td><td>yes, over one field or more</td></tr>
+<tr><td><a href="#search-indexes-enterprise-edition">Search</a></td><td>refused</td><td>yes</td></tr>
+<tr><td><a href="#index-density">Density</a></td><td><code>SparseAll</code> only</td><td><code>Dense</code> by default, or <code>SparseAny</code></td></tr>
+<tr><td><a href="#ttl-policy">TTL policy</a></td><td>yes</td><td>yes</td></tr>
+</tbody>
+</table>
+</div>
+<p>Without an index that covers it, a Core query on Enterprise runs as a table scan, where Standard
+fails with <code>FAILED_PRECONDITION</code>, see <a href="#known-table-scans">Query plans and cost</a>.</p>
 <h2 id="enabling-the-admin-feature"><a class="header" href="#enabling-the-admin-feature">Enabling the <code>admin</code> feature</a></h2>
 <p>Index management, and the other administrative operations under <code>db.fluent()</code> that need the
 Firestore Admin API, are behind the <code>admin</code> cargo feature, off by default:</p>
@@ -5411,15 +5444,15 @@ println!("{report}");
 </span><span class="boring">}</span></code></pre>
 <ul>
 <li><code>.composite()</code> builds the group’s composite and vector indexes, see
-<a href="#composite-and-vector-indexes">Composite and vector indexes</a>;</li>
+<a href="#composite-indexes">Composite indexes</a> and <a href="#vector-indexes">Vector indexes</a>;</li>
 <li><code>.field_overrides()</code> builds the single-field overrides of a Standard edition database, see
-<a href="#single-field-overrides-standard-edition">Single-field overrides</a>;</li>
+<a href="#single-field-indexes">Single-field indexes</a>;</li>
 <li><code>.ttl()</code> names the one field per collection group whose timestamp value enables document TTL, see
 <a href="#ttl-policy">TTL policy</a>.</li>
 </ul>
 <p>Each of <code>.composite()</code>, <code>.field_overrides()</code> and <code>.ttl()</code> replaces whatever an earlier call in the
 same chain set, so call each at most once. A field override or a TTL path may not repeat. These
-rules, and the structural rules of each index in <a href="#composite-and-vector-indexes">Composite and vector indexes</a>,
+rules, and the structural rules of each index in <a href="#composite-indexes">Composite indexes</a>,
 are checked at <code>.plan()</code>/<code>.sync()</code> before anything is written, and return <code>InvalidParametersError</code>
 naming what is wrong. Every other rule, including the rules of the database’s edition, is
 Firestore’s: <code>.plan()</code> and <code>.sync()</code> send what you declare, and Firestore answers <code>INVALID_ARGUMENT</code>
@@ -5712,6 +5745,14 @@ separate way to configure that default today.</p>
 <p><code>.plan()</code> and <code>.sync()</code> reconcile a whole declaration. Four calls under <code>db.fluent().indexes()</code> do
 one thing each, with no declaration, diff or pruning: <code>list()</code>, <code>create()</code>, <code>delete()</code> and
 <code>update_field()</code>. The <a href="#index-statements-1">SQL index statements</a> run through the same calls.</p>
+<p>Use a declaration for the indexes that your code keeps in step with Firestore: the statement owns
+its collection group, creates what is missing, and with <code>.prune_undeclared()</code> removes what is not
+declared, see <a href="#ownership-one-statement-owns-one-collection-group">Ownership</a>. Use the one-off
+calls to act on one index or field without owning the group: creating a single index, deleting an
+index by its ID, listing what exists, or setting the TTL or override of one field. They compare
+nothing with a declaration and never prune. The two also differ on an index that exists:
+<code>create()</code> fails with <code>DataConflictError</code> where <code>.sync()</code> counts that answer as done when the
+listing shows the index.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use std::time::Duration;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
@@ -5882,7 +5923,61 @@ group of its own that it empties again:</p>
 <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-whitelist.rs">here</a> and
 <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-subcollection.rs">here</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="composite-and-vector-indexes"><a class="header" href="#composite-and-vector-indexes">Composite and vector indexes</a></h1>
+<h1 id="single-field-indexes"><a class="header" href="#single-field-indexes">Single-field indexes</a></h1>
+<p>A Standard edition database indexes every field on its own and takes
+<a href="#single-field-overrides-standard-edition">overrides</a> of that. An Enterprise edition database
+indexes a single field only <a href="#on-the-enterprise-edition-9">when a statement declares it</a>.</p>
+<h2 id="single-field-overrides-standard-edition"><a class="header" href="#single-field-overrides-standard-edition">Single-field overrides (Standard edition)</a></h2>
+<p>A Standard edition database indexes every field on its own automatically. <code>.field_overrides()</code>
+builds single-field overrides of that: <code>.exempt()</code> removes a field from automatic single-field
+indexing entirely, and <code>.indexes([...])</code> replaces it with exactly the indexes listed. An
+Enterprise edition database has no automatic indexes to override, see
+<a href="#on-the-enterprise-edition-9">On the Enterprise edition</a>.</p>
+<h3 id="indexing-only-chosen-fields"><a class="header" href="#indexing-only-chosen-fields">Indexing only chosen fields</a></h3>
+<p><code>f.all_fields()</code> targets Firestore’s special <code>*</code> field path, scoped to the owned collection group.
+Combined with <code>.exempt()</code>, it excludes every field in the group from automatic single-field
+indexing; list the fields you do want indexed by name alongside it:</p>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
+</span>db.fluent()
+    .indexes()
+    .collection_group("orders")
+    .field_overrides(|f| {
+        f.fields([
+            f.all_fields().exempt(),
+            f.field("customer_id").indexes([f.ascending()]),
+            f.field("status").indexes([f.ascending(), f.descending()]),
+        ])
+    })
+    .sync()
+    .await?;
+<span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
+<p>A named field declared alongside <code>all_fields()</code> wins for that field, since it is more specific:
+this is how “everything except these fields” is expressed. Composite indexes are unaffected by
+<code>all_fields()</code>.</p>
+<p>There is no database-wide equivalent. A collection-group statement never reaches the
+<code>__default__</code> group’s own <code>*</code> field, so a default applied across every collection group at once is
+deliberately out of reach from this API.</p>
+<h3 id="a-field-override-replaces-the-whole-automatic-set"><a class="header" href="#a-field-override-replaces-the-whole-automatic-set">A field override replaces the whole automatic set</a></h3>
+<p>Declaring only <code>.array_contains()</code> on a field Firestore would otherwise also index for equality
+and ordering removes that automatic support: Firestore does not merge an override with its
+defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> always takes the whole set
+to maintain for a field, never one index to add to what is already there. An empty list, or
+<code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
+<h2 id="on-the-enterprise-edition-9"><a class="header" href="#on-the-enterprise-edition-9">On the Enterprise edition</a></h2>
+<p>An Enterprise edition database builds no index on its own: there are no automatic single-field
+indexes, so every index a query needs is one the statement declares. Then:</p>
+<ul>
+<li>a composite index of one field is how a single field is indexed. Firestore accepts one there,
+ordered, <code>.array_contains()</code> or <code>__name__</code>, while a Standard edition database refuses it, see
+<a href="#composite-indexes">Composite indexes</a>;</li>
+<li><code>.field_overrides()</code> has nothing to override. An <code>.exempt()</code> is never planned, since Firestore
+stores nothing for it. Firestore refuses an override that lists indexes.</li>
+</ul>
+<p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-whitelist.rs">here</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="composite-indexes"><a class="header" href="#composite-indexes">Composite indexes</a></h1>
 <p><code>.composite()</code> builds the composite indexes of the collection group a statement owns, see
 <a href="#index-management">Index management</a> for the statement itself. Order a field with
 <code>.asc()</code>/<code>.desc()</code>, or mark it <code>.array_contains()</code>, and chain <code>.all_descendants()</code> onto the whole
@@ -5916,12 +6011,24 @@ index for a collection-group index rather than a single collection.</p>
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>On a Standard edition database Firestore takes a composite index of at least two fields, unless it
-is a single vector field on its own; an Enterprise edition database takes an index of one field, see
-<a href="#the-enterprise-edition">TTL and the Enterprise edition</a>. Firestore answers
+is a single <a href="#vector-indexes">vector</a> field on its own; an Enterprise edition database takes an index of
+one field, see <a href="#on-the-enterprise-edition-9">Single-field indexes</a>. Firestore answers
 <code>INVALID_ARGUMENT</code> to an index it refuses, and <code>.plan()</code> and <code>.sync()</code> send it as declared. An index
 holds at most one <code>.array_contains()</code> field, which <code>.plan()</code> and <code>.sync()</code> check before anything is
 written, see <a href="#declaring-a-collection-groups-indexes">Declaring a collection group’s indexes</a>.</p>
-<h2 id="vector-indexes"><a class="header" href="#vector-indexes">Vector indexes</a></h2>
+<h2 id="__name__-handling"><a class="header" href="#__name__-handling"><code>__name__</code> handling</a></h2>
+<p>On a Standard edition database, a composite index declared without <code>__name__</code> matches a listed
+index that has it where Firestore puts it: last in an ordinary index, or directly before the
+vector field in a vector index. The direction of that <code>__name__</code> does not matter for the match. A
+<code>__name__</code> anywhere else makes the listed index a different one. Declare <code>__name__</code> yourself only
+when a query needs a specific direction; an explicit declaration then matches only a listed index
+with exactly the same fields, <code>__name__</code> included.</p>
+<p>An Enterprise edition database appends no <code>__name__</code>, so there a declaration matches only a
+listed index with exactly its fields: <code>[a, b]</code> and <code>[a, b, __name__]</code> are two different indexes,
+and a statement can declare both.</p>
+<p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-management.rs">here</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="vector-indexes"><a class="header" href="#vector-indexes">Vector indexes</a></h1>
 <p>A <code>.vector(dimension)</code> field makes a vector index, which a Core
 <a href="#vector-search-1">vector search</a> needs on a Standard edition database. The dimension is the one
 every indexed vector in the field must have. A vector field must be the last field of the index it
@@ -5943,56 +6050,84 @@ belongs to, and ordered fields can come before it:</p>
 </span><span class="boring">}</span></code></pre>
 <p>A vector index cannot be forced on a pipeline, and the pipeline <code>find_nearest</code> stage does not use
 it, see <a href="#known-table-scans">Query plans and cost</a>.</p>
-<h2 id="__name__-handling"><a class="header" href="#__name__-handling"><code>__name__</code> handling</a></h2>
-<p>On a Standard edition database, a composite index declared without <code>__name__</code> matches a listed
-index that has it where Firestore puts it: last in an ordinary index, or directly before the
-vector field in a vector index. The direction of that <code>__name__</code> does not matter for the match. A
-<code>__name__</code> anywhere else makes the listed index a different one. Declare <code>__name__</code> yourself only
-when a query needs a specific direction; an explicit declaration then matches only a listed index
-with exactly the same fields, <code>__name__</code> included.</p>
-<p>An Enterprise edition database appends no <code>__name__</code>, so there a declaration matches only a
-listed index with exactly its fields.</p>
-<h2 id="single-field-overrides-standard-edition"><a class="header" href="#single-field-overrides-standard-edition">Single-field overrides (Standard edition)</a></h2>
-<p>A Standard edition database indexes every field on its own automatically. <code>.field_overrides()</code>
-builds single-field overrides of that: <code>.exempt()</code> removes a field from automatic single-field
-indexing entirely, and <code>.indexes([...])</code> replaces it with exactly the indexes listed. An
-Enterprise edition database has no automatic indexes to override, see
-<a href="#the-enterprise-edition">TTL and the Enterprise edition</a>.</p>
-<h3 id="indexing-only-chosen-fields"><a class="header" href="#indexing-only-chosen-fields">Indexing only chosen fields</a></h3>
-<p><code>f.all_fields()</code> targets Firestore’s special <code>*</code> field path, scoped to the owned collection group.
-Combined with <code>.exempt()</code>, it excludes every field in the group from automatic single-field
-indexing; list the fields you do want indexed by name alongside it:</p>
+<h2 id="on-the-enterprise-edition-10"><a class="header" href="#on-the-enterprise-edition-10">On the Enterprise edition</a></h2>
+<p>A Core vector query runs on an Enterprise edition database without a vector index, and a vector
+index can still be created there. Whether a Core query uses it cannot be seen, since Core
+<code>.explain()</code> is rejected on Enterprise, see
+<a href="#on-the-enterprise-edition-2">Vector search</a>.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="unique-indexes"><a class="header" href="#unique-indexes">Unique indexes</a></h1>
+<p>A unique index refuses a write that would give two documents the same entry in it. Only an
+Enterprise edition database takes one. A Standard edition database answers <code>.unique()</code> and
+<code>CREATE UNIQUE INDEX</code> with <code>INVALID_ARGUMENT</code>, “Unique index is only supported in the Enterprise
+database.”, whatever the fields and density; it arrives as <code>DatabaseError</code>. The only value a
+Standard edition database keeps unique is the document name. The Firestore emulator of either
+edition serves no Admin API, answers the create with <code>UNIMPLEMENTED</code> and holds no unique index.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
 </span>db.fluent()
     .indexes()
-    .collection_group("orders")
-    .field_overrides(|f| {
-        f.fields([
-            f.all_fields().exempt(),
-            f.field("customer_id").indexes([f.ascending()]),
-            f.field("status").indexes([f.ascending(), f.descending()]),
-        ])
+    .collection_group("users")
+    .composite(|i| {
+        i.indexes([i.index([i.field("email").asc(), i.field("tenant").asc()]).unique()])
     })
     .sync()
     .await?;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>A named field declared alongside <code>all_fields()</code> wins for that field, since it is more specific:
-this is how “everything except these fields” is expressed. Composite indexes are unaffected by
-<code>all_fields()</code>.</p>
-<p>There is no database-wide equivalent. A collection-group statement never reaches the
-<code>__default__</code> group’s own <code>*</code> field, so a default applied across every collection group at once is
-deliberately out of reach from this API.</p>
-<h3 id="a-field-override-replaces-the-whole-automatic-set"><a class="header" href="#a-field-override-replaces-the-whole-automatic-set">A field override replaces the whole automatic set</a></h3>
-<p>Declaring only <code>.array_contains()</code> on a field Firestore would otherwise also index for equality
-and ordering removes that automatic support: Firestore does not merge an override with its
-defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> always takes the whole set
-to maintain for a field, never one index to add to what is already there. An empty list, or
-<code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
-<p>Full examples available
-<a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-management.rs">here</a> and
-<a href="https://github.com/abdolence/firestore-rs/blob/master/examples/index-whitelist.rs">here</a>.</p>
+<p>The SQL form is <code>CREATE UNIQUE INDEX ON users (email, tenant)</code>, see
+<a href="#create-index">CREATE INDEX</a>. A single index can also be created without a
+declaration, see <a href="#one-index-at-a-time">One index at a time</a>.</p>
+<h2 id="fields-and-scope"><a class="header" href="#fields-and-scope">Fields and scope</a></h2>
+<ul>
+<li>an index takes one field or more. With several, the combination of their values is unique:
+<code>[email, tenant]</code> accepts <code>("a", "t1")</code> and <code>("a", "t2")</code>, and <code>("b", "t1")</code>, and refuses a
+second <code>("a", "t1")</code>. Repeating the value of one field is never refused on its own;</li>
+<li>an index over a collection checks the documents of that collection. A collection with the same
+ID under another parent document is not checked. <code>.all_descendants()</code> makes the index check every
+collection with that ID, whatever its parent;</li>
+<li>rewriting a document with the values it already has is not refused, and deleting a document
+frees its values.</li>
+</ul>
+<h2 id="documents-that-lack-a-field"><a class="header" href="#documents-that-lack-a-field">Documents that lack a field</a></h2>
+<p>What a document that lacks an indexed field does depends on the <a href="#index-density">density</a> of the
+index:</p>
+<ul>
+<li><code>Dense</code>, the default: every document has an entry, with a missing field stored as unset, and
+unset equals unset. Two documents that both lack the field, or that lack the same field and
+match on the others, are refused. A field set to null equals a missing one;</li>
+<li><code>SparseAny</code>: a document has an entry when it has at least one of the indexed fields. Two
+documents that lack the same field and match on the others are refused, as with <code>Dense</code>. Any
+number of documents that lack every field are accepted, and an index of one field also accepts
+any number of documents where that field is null;</li>
+<li><code>SparseAll</code>: Firestore does not build a unique index with it, and answers <code>INVALID_ARGUMENT</code>,
+“Indexes with api scope ANY_API does not support SPARSE_ALL density on enterprise database.”.</li>
+</ul>
+<h2 id="a-refused-write"><a class="header" href="#a-refused-write">A refused write</a></h2>
+<p>Firestore answers a refused write with <code>ALREADY_EXISTS</code>, “Duplicate values are found for unique
+index.”, the code it uses for a document that already exists. The library returns it as
+<code>DataConflictError</code>, and what the caller sees depends on the write:</p>
+<ul>
+<li>a Core <code>insert</code> and <code>update</code>, a transaction commit, and an SQL or pipeline write fail with
+<code>DataConflictError</code>;</li>
+<li>the simple <a href="#batch-writes">batch writer</a> returns <code>Ok</code> from <code>write()</code>. The refused write
+has the status code 6, <code>ALREADY_EXISTS</code>, in <code>statuses</code>, and the other writes of the batch apply;</li>
+<li>the streaming batch writer returns <code>Ok</code> from <code>write()</code>, and the response stream ends with
+<code>DataConflictError</code>, the write not applied;</li>
+<li><code>INSERT .. ON CONFLICT</code> matches a stored document by its name only. A row that gives another
+document the same value in a unique index fails whether the action is <code>DO UPDATE</code> or
+<code>DO NOTHING</code>, see <a href="#on-conflict">ON CONFLICT</a>.</li>
+</ul>
+<h2 id="building-and-dropping"><a class="header" href="#building-and-dropping">Building and dropping</a></h2>
+<ul>
+<li>a build over documents that already hold the same entry fails with <code>INVALID_ARGUMENT</code>, “create
+index .. failed: Duplicate values are found for unique index.”, as <code>DatabaseError</code>, and the
+index stays listed in the state <code>NEEDS_REPAIR</code>. A create of the same definition fails with
+<code>ALREADY_EXISTS</code> while it is listed. Remove the duplicates, delete the index and create it
+again;</li>
+<li>a delete takes effect at once, but Firestore keeps refusing the writes that the index refused
+for a short while after it. Send the write again.</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="search-indexes-enterprise-edition"><a class="header" href="#search-indexes-enterprise-edition">Search indexes (Enterprise edition)</a></h1>
 <p>The pipeline <a href="#pipeline-search">search stage</a> runs against search indexes, which only a
@@ -6033,12 +6168,45 @@ index, which Firestore indexes by default;</li>
 <li><code>.all_descendants()</code> on the index scopes it to a collection group, which a collection-group
 search needs;</li>
 <li>a search index is always built as <code>FirestoreIndexDensity::SparseAny</code>, see
-<a href="#density">Density</a>;</li>
+<a href="#index-density">Density</a>;</li>
 <li>a Standard edition database answers a search index with <code>INVALID_ARGUMENT</code>.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="ttl-and-the-enterprise-edition"><a class="header" href="#ttl-and-the-enterprise-edition">TTL and the Enterprise edition</a></h1>
-<h2 id="ttl-policy"><a class="header" href="#ttl-policy">TTL policy</a></h2>
+<h1 id="index-density"><a class="header" href="#index-density">Index density</a></h1>
+<p>The <em>density</em> of an index says which documents it holds an entry for. A dense index holds one for
+every document, with a missing field stored as unset; a sparse index leaves out the documents
+that lack the indexed fields. Enterprise builds an index dense by default, and a text or geo
+search index as <code>FirestoreIndexDensity::SparseAny</code>, an entry for each document that has at
+least one of the fields. Standard builds every index as <code>SparseAll</code>, an entry only for a document
+that has all of them. Firestore answers a density its edition does not build with
+<code>INVALID_ARGUMENT</code>.</p>
+<p>A declaration that sets a density matches only a listed index of that density. A declaration
+without one matches a listed index over the same fields, scope and <code>unique</code> flag whatever its
+density, and when several listed indexes match, the library treats it as it does any declaration
+that matches several. Two indexes over the same fields are different indexes when one is unique
+and the other is not.</p>
+<p>A declaration on an Enterprise edition database sets the density of an index with
+<code>.density(..)</code>, beside a <a href="#unique-indexes">unique</a> index and a <a href="#ttl-policy">TTL policy</a>:</p>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
+</span>db.fluent()
+    .indexes()
+    .collection_group("users")
+    .composite(|i| {
+        i.indexes([
+            i.index([i.field("email").asc()]).unique(),
+            i.index([i.field("country").asc()]),
+            i.index([i.field("country").asc(), i.field("nickname").asc()])
+                .density(FirestoreIndexDensity::SparseAny),
+        ])
+    })
+    .ttl(["expires_at"])
+    .sync()
+    .await?;
+<span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="ttl-policy"><a class="header" href="#ttl-policy">TTL policy</a></h1>
 <p><code>.ttl()</code> names the one field per collection group whose timestamp value enables document TTL
 (time-to-live): Firestore deletes a document itself once the timestamp in that field has passed. It
 works the same on both editions:</p>
@@ -6059,127 +6227,6 @@ disables an undeclared one. Firestore allows only one TTL field per collection g
 TTL to another field, declare the new field and set <code>.prune_undeclared()</code>;
 <a href="#the-order-sync-writes-changes-in">The order <code>.sync()</code> writes changes in</a>
 describes how the move is applied, and when a second TTL field is refused.</p>
-<h2 id="the-enterprise-edition"><a class="header" href="#the-enterprise-edition">The Enterprise edition</a></h2>
-<p>An Enterprise edition database builds no index on its own: there are no automatic single-field
-indexes, so every index a query needs is one the statement declares. <code>.plan()</code> and <code>.sync()</code> read
-the database’s edition once per call to match a declaration with a listed index, and send what the
-statement declares. Firestore answers what it refuses with <code>INVALID_ARGUMENT</code>. On Enterprise:</p>
-<ul>
-<li>a composite index of one field is how a single field is indexed. Firestore accepts one there,
-ordered, <code>.array_contains()</code> or <code>__name__</code>, while a Standard edition database refuses it;</li>
-<li><code>.field_overrides()</code> has nothing to override. An <code>.exempt()</code> is never planned, since Firestore
-stores nothing for it. Firestore refuses an override that lists indexes;</li>
-<li><code>.ttl()</code> enables a TTL field as on Standard, and <code>.prune_undeclared()</code> disables an undeclared
-one the same way;</li>
-<li>Firestore appends no <code>__name__</code> field to an index, so <code>[a, b]</code> and <code>[a, b, __name__]</code> are two
-different indexes, and a statement can declare both;</li>
-<li>an index can be unique, refusing a write that would give two documents the same entry, and
-dense or sparse, holding an entry for every document or only for the ones that have the indexed
-fields. <code>.unique()</code> and <code>.density(..)</code> set these, as the sections after the example describe.</li>
-</ul>
-<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
-</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
-</span>db.fluent()
-    .indexes()
-    .collection_group("users")
-    .composite(|i| {
-        i.indexes([
-            i.index([i.field("email").asc()]).unique(),
-            i.index([i.field("country").asc()]),
-            i.index([i.field("country").asc(), i.field("nickname").asc()])
-                .density(FirestoreIndexDensity::SparseAny),
-        ])
-    })
-    .ttl(["expires_at"])
-    .sync()
-    .await?;
-<span class="boring">Ok(())
-</span><span class="boring">}</span></code></pre>
-<p>Without an index that covers it, a Core query on Enterprise runs as a table scan, where Standard
-fails with <code>FAILED_PRECONDITION</code>, see <a href="#known-table-scans">Query plans and cost</a>.</p>
-<h2 id="unique-indexes"><a class="header" href="#unique-indexes">Unique indexes</a></h2>
-<p>A unique index refuses a write that would give two documents the same entry in it. Only an
-Enterprise edition database takes one. A Standard edition database answers <code>.unique()</code> and
-<code>CREATE UNIQUE INDEX</code> with <code>INVALID_ARGUMENT</code>, “Unique index is only supported in the Enterprise
-database.”, whatever the fields and density; it arrives as <code>DatabaseError</code>. The only value a
-Standard edition database keeps unique is the document name. The Firestore emulator of either
-edition serves no Admin API, answers the create with <code>UNIMPLEMENTED</code> and holds no unique index.</p>
-<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
-</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
-</span>db.fluent()
-    .indexes()
-    .create()
-    .collection_group("users")
-    .index(|i| i.index([i.field("email").asc(), i.field("tenant").asc()]).unique())
-    .execute()
-    .await?;
-<span class="boring">Ok(())
-</span><span class="boring">}</span></code></pre>
-<p>The SQL form is <code>CREATE UNIQUE INDEX ON users (email, tenant)</code>, see
-<a href="#create-index">CREATE INDEX</a>.</p>
-<h3 id="fields-and-scope"><a class="header" href="#fields-and-scope">Fields and scope</a></h3>
-<ul>
-<li>an index takes one field or more. With several, the combination of their values is unique:
-<code>[email, tenant]</code> accepts <code>("a", "t1")</code> and <code>("a", "t2")</code>, and <code>("b", "t1")</code>, and refuses a
-second <code>("a", "t1")</code>. Repeating the value of one field is never refused on its own;</li>
-<li>an index over a collection checks the documents of that collection. A collection with the same
-ID under another parent document is not checked. <code>.all_descendants()</code> makes the index check every
-collection with that ID, whatever its parent;</li>
-<li>rewriting a document with the values it already has is not refused, and deleting a document
-frees its values.</li>
-</ul>
-<h3 id="documents-that-lack-a-field"><a class="header" href="#documents-that-lack-a-field">Documents that lack a field</a></h3>
-<p>What a document that lacks an indexed field does depends on the <a href="#density">density</a> of the
-index:</p>
-<ul>
-<li><code>Dense</code>, the default: every document has an entry, with a missing field stored as unset, and
-unset equals unset. Two documents that both lack the field, or that lack the same field and
-match on the others, are refused. A field set to null equals a missing one;</li>
-<li><code>SparseAny</code>: a document has an entry when it has at least one of the indexed fields. Two
-documents that lack the same field and match on the others are refused, as with <code>Dense</code>. Any
-number of documents that lack every field are accepted, and an index of one field also accepts
-any number of documents where that field is null;</li>
-<li><code>SparseAll</code>: Firestore does not build a unique index with it, and answers <code>INVALID_ARGUMENT</code>,
-“Indexes with api scope ANY_API does not support SPARSE_ALL density on enterprise database.”.</li>
-</ul>
-<h3 id="a-refused-write"><a class="header" href="#a-refused-write">A refused write</a></h3>
-<p>Firestore answers a refused write with <code>ALREADY_EXISTS</code>, “Duplicate values are found for unique
-index.”, the code it uses for a document that already exists. The library returns it as
-<code>DataConflictError</code>, and what the caller sees depends on the write:</p>
-<ul>
-<li>a Core <code>insert</code> and <code>update</code>, a transaction commit, and an SQL or pipeline write fail with
-<code>DataConflictError</code>;</li>
-<li>the simple <a href="#batch-writes">batch writer</a> returns <code>Ok</code> from <code>write()</code>. The refused write
-has the status code 6, <code>ALREADY_EXISTS</code>, in <code>statuses</code>, and the other writes of the batch apply;</li>
-<li>the streaming batch writer returns <code>Ok</code> from <code>write()</code>, and the response stream ends with
-<code>DataConflictError</code>, the write not applied;</li>
-<li><code>INSERT .. ON CONFLICT</code> matches a stored document by its name only. A row that gives another
-document the same value in a unique index fails whether the action is <code>DO UPDATE</code> or
-<code>DO NOTHING</code>, see <a href="#on-conflict">ON CONFLICT</a>.</li>
-</ul>
-<h3 id="building-and-dropping"><a class="header" href="#building-and-dropping">Building and dropping</a></h3>
-<ul>
-<li>a build over documents that already hold the same entry fails with <code>INVALID_ARGUMENT</code>, “create
-index .. failed: Duplicate values are found for unique index.”, as <code>DatabaseError</code>, and the
-index stays listed in the state <code>NEEDS_REPAIR</code>. A create of the same definition fails with
-<code>ALREADY_EXISTS</code> while it is listed. Remove the duplicates, delete the index and create it
-again;</li>
-<li>a delete takes effect at once, but Firestore keeps refusing the writes that the index refused
-for a short while after it. Send the write again.</li>
-</ul>
-<h2 id="density"><a class="header" href="#density">Density</a></h2>
-<p>The <em>density</em> of an index says which documents it holds an entry for. A dense index holds one for
-every document, with a missing field stored as unset; a sparse index leaves out the documents
-that lack the indexed fields. Enterprise builds an index dense by default, and a text or geo
-search index as <code>FirestoreIndexDensity::SparseAny</code>, an entry for each document that has at
-least one of the fields. Standard builds every index as <code>SparseAll</code>, an entry only for a document
-that has all of them. Firestore answers a density its edition does not build with
-<code>INVALID_ARGUMENT</code>.</p>
-<p>A declaration that sets a density matches only a listed index of that density. A declaration
-without one matches a listed index over the same fields, scope and <code>unique</code> flag whatever its
-density, and when several listed indexes match, the library treats it as it does any declaration
-that matches several. Two indexes over the same fields are different indexes when one is unique
-and the other is not.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="bulk-delete"><a class="header" href="#bulk-delete">Bulk delete</a></h1>
 <p>Firestore’s <code>BulkDeleteDocuments</code> operation removes every document in one or more collection
@@ -6377,7 +6424,7 @@ configured to develop against it. Specifying credentials explicitly, with
 with <code>UNIMPLEMENTED</code>: <code>.plan()</code>, <code>.sync()</code>, the index calls <code>list()</code>, <code>create()</code>, <code>delete()</code> and
 <code>update_field()</code>, and the <a href="#index-statements-1">SQL index statements</a> fail with it. <code>SHOW COLLECTIONS</code>
 works on the emulator.</p>
-<h2 id="on-the-enterprise-edition-9"><a class="header" href="#on-the-enterprise-edition-9">On the Enterprise edition</a></h2>
+<h2 id="on-the-enterprise-edition-11"><a class="header" href="#on-the-enterprise-edition-11">On the Enterprise edition</a></h2>
 <p>The emulator acts as one edition, Standard by default. <code>gcloud</code> starts it, and needs a Java runtime
 (a JDK) for it:</p>
 <pre><code class="language-bash">gcloud emulators firestore start --host-port=127.0.0.1:8080 --edition=enterprise
@@ -6630,7 +6677,7 @@ at the <a href="https://firebase.google.com/docs/emulator-suite">Firestore emula
 <p>No credentials are needed in that mode. This is how the caching and transaction behaviour of this
 library itself is verified, and it catches things a hand-written fake cannot.</p>
 <p>Code that runs pipelines or SQL needs an emulator started in the Enterprise edition, see
-<a href="#on-the-enterprise-edition-9">Firestore emulator</a>.</p>
+<a href="#on-the-enterprise-edition-11">Firestore emulator</a>.</p>
 <p>The low level <code>*Support</code> traits are not public, and the builders’ constructors are crate private,
 so code cannot be generic over them. The
 <a href="https://github.com/abdolence/firestore-rs/blob/master/MIGRATION.md">migration guide</a> lists the

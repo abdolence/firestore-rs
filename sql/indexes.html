@@ -36,10 +36,10 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-0924e14d.js";
+            window.path_to_searchindex_js = "../searchindex-30c4d4f9.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-9adac9e1.js"></script>
+        <script src="../toc-eb270675.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -296,9 +296,9 @@ index cannot be named: <code>CREATE INDEX by_customer ON ..</code> is refused.</
 <li>a column takes a direction or a mode, never both;</li>
 <li>the options of a search index are those of
 <a href="../index-management/search.html">Search indexes</a>. The <em>density</em> of an index says which documents it
-holds an entry for, see <a href="../index-management/ttl-and-enterprise.html#density">Density</a>. A <em>unique</em>
+holds an entry for, see <a href="../index-management/density.html">Density</a>. A <em>unique</em>
 index of one column or more refuses a second document with the same values in all its columns,
-see <a href="../index-management/ttl-and-enterprise.html#unique-indexes">Unique indexes</a>;</li>
+see <a href="../index-management/unique.html">Unique indexes</a>;</li>
 <li><code>IF NOT EXISTS</code> makes an index that already exists the outcome instead of an error: the statement
 returns the listed index that the definition matches. Without a wait it comes back in the state
 Firestore lists; with a wait, an index another caller is still building is returned once it is
@@ -351,7 +351,7 @@ field has passed. <code>ttl = FALSE</code> disables it. TTL applies to a named f
 <code>ALTER COLLECTION c SET OPTIONS (ttl = ..)</code> is refused, and the value is <code>TRUE</code> or <code>FALSE</code>;</li>
 <li><code>indexes</code> sets the <em>single-field override</em> of the field. Firestore indexes every field of a
 Standard edition database on its own, and an override replaces those indexes, see
-<a href="../index-management/composite.html#single-field-overrides-standard-edition">Single-field overrides</a>.
+<a href="../index-management/single-field.html#single-field-overrides-standard-edition">Single-field overrides</a>.
 <code>indexes = [..]</code> replaces the whole set with the entries listed, <code>[]</code> exempts the field from
 single-field indexing, and <code>NULL</code> removes the override, so that the field inherits the
 configuration of its group, or of the database;</li>

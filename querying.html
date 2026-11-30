@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0924e14d.js";
+            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9adac9e1.js"></script>
+        <script src="toc-eb270675.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -294,7 +294,7 @@ favour of <code>.order()</code>.</p>
 <p>On Enterprise a Core query runs as a scan when no index covers it, where Standard fails with
 <code>FAILED_PRECONDITION</code>, and without <code>order_by</code> the order of its results is unspecified. An
 Enterprise edition database builds no single-field index on its own, so a query reads through an
-index only when one is declared, see <a href="./index-management/ttl-and-enterprise.html#the-enterprise-edition">TTL and the Enterprise edition</a>.
+index only when one is declared, see <a href="./index-management/single-field.html#on-the-enterprise-edition">Single-field indexes</a>.
 <code>order_by</code> still leaves out the documents that lack the field, on both editions.</p>
 <p>A Core <code>.explain()</code> is rejected there with <code>INVALID_ARGUMENT</code>; the plan of a query comes from the
 same query written as a pipeline, see <a href="./editions/query-plans.html">Query plans and cost</a>. A scan is

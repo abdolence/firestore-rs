@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-0924e14d.js";
+            window.path_to_searchindex_js = "searchindex-30c4d4f9.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-9adac9e1.js"></script>
+        <script src="toc-eb270675.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -183,15 +183,50 @@
 outside your Rust code: through the console, <code>gcloud</code> or the Firebase CLI’s
 <code>firestore.indexes.json</code>. The library supports declaring them in Rust instead, next to the
 structs and queries that need them, and reconciling Firestore with one explicit call.</p>
-<p>This page covers the statement, its runs and its reports. The kinds of index have pages of their
+<p>There are two ways to manage indexes, both under <code>db.fluent().indexes()</code>:</p>
+<ul>
+<li>a <em>declaration</em> names one collection group, lists the indexes, overrides and TTL field it
+should have, and ends in <code>.plan()</code> or <code>.sync()</code>, see
+<a href="#declaring-a-collection-groups-indexes">Declaring a collection group’s indexes</a>. The pages of
+each kind of index show this form;</li>
+<li>the <em>one-off calls</em> <code>.list()</code>, <code>.create()</code>, <code>.delete()</code> and <code>.update_field()</code> act on one index or
+field and end in <code>.get()</code> or <code>.execute()</code>, see <a href="#one-index-at-a-time">One index at a time</a>.</li>
+</ul>
+<p>This page covers the statement, its runs and its reports. Each kind of index has a page of its
 own:</p>
 <ul>
-<li><a href="./index-management/composite.html">Composite and vector indexes</a>, with the single-field overrides
-of the Standard edition;</li>
+<li><a href="./index-management/single-field.html">Single-field indexes</a>: the automatic indexes and overrides
+of the Standard edition, and the composite index of one field on Enterprise;</li>
+<li><a href="./index-management/composite.html">Composite indexes</a>;</li>
+<li><a href="./index-management/vector.html">Vector indexes</a>;</li>
+<li><a href="./index-management/unique.html">Unique indexes</a>, on the Enterprise edition;</li>
 <li><a href="./index-management/search.html">Search indexes</a>, on the Enterprise edition;</li>
-<li><a href="./index-management/ttl-and-enterprise.html">TTL and the Enterprise edition</a>: the TTL policy, and
-the index rules of an Enterprise edition database, unique indexes and density.</li>
+<li><a href="./index-management/density.html">Index density</a>, which documents an index holds an entry for;</li>
+<li><a href="./index-management/ttl.html">TTL policy</a>.</li>
 </ul>
+<h2 id="indexes-on-each-edition"><a class="header" href="#indexes-on-each-edition">Indexes on each edition</a></h2>
+<p>An Enterprise edition database builds no index on its own: there are no automatic single-field
+indexes, so every index a query needs is one the statement declares. <code>.plan()</code> and <code>.sync()</code> read
+the database’s edition once per call to match a declaration with a listed index, and send what the
+statement declares. Firestore answers what it refuses with <code>INVALID_ARGUMENT</code>.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Index</th><th>Standard edition</th><th>Enterprise edition</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="./index-management/single-field.html">Single-field</a></td><td>automatic, with overrides</td><td>none; a composite index of one field</td></tr>
+<tr><td><a href="./index-management/composite.html">Composite</a></td><td>two fields or more</td><td>one field or more; no <code>__name__</code> appended</td></tr>
+<tr><td><a href="./index-management/vector.html">Vector</a></td><td>needed by a Core vector search</td><td>can be created; a Core vector search needs none</td></tr>
+<tr><td><a href="./index-management/unique.html">Unique</a></td><td>refused</td><td>yes, over one field or more</td></tr>
+<tr><td><a href="./index-management/search.html">Search</a></td><td>refused</td><td>yes</td></tr>
+<tr><td><a href="./index-management/density.html">Density</a></td><td><code>SparseAll</code> only</td><td><code>Dense</code> by default, or <code>SparseAny</code></td></tr>
+<tr><td><a href="./index-management/ttl.html">TTL policy</a></td><td>yes</td><td>yes</td></tr>
+</tbody>
+</table>
+</div>
+<p>Without an index that covers it, a Core query on Enterprise runs as a table scan, where Standard
+fails with <code>FAILED_PRECONDITION</code>, see <a href="./editions/query-plans.html#known-table-scans">Query plans and cost</a>.</p>
 <h2 id="enabling-the-admin-feature"><a class="header" href="#enabling-the-admin-feature">Enabling the <code>admin</code> feature</a></h2>
 <p>Index management, and the other administrative operations under <code>db.fluent()</code> that need the
 Firestore Admin API, are behind the <code>admin</code> cargo feature, off by default:</p>
@@ -247,15 +282,15 @@ println!("{report}");
 </span><span class="boring">}</span></code></pre>
 <ul>
 <li><code>.composite()</code> builds the group’s composite and vector indexes, see
-<a href="./index-management/composite.html">Composite and vector indexes</a>;</li>
+<a href="./index-management/composite.html">Composite indexes</a> and <a href="./index-management/vector.html">Vector indexes</a>;</li>
 <li><code>.field_overrides()</code> builds the single-field overrides of a Standard edition database, see
-<a href="./index-management/composite.html#single-field-overrides-standard-edition">Single-field overrides</a>;</li>
+<a href="./index-management/single-field.html">Single-field indexes</a>;</li>
 <li><code>.ttl()</code> names the one field per collection group whose timestamp value enables document TTL, see
-<a href="./index-management/ttl-and-enterprise.html#ttl-policy">TTL policy</a>.</li>
+<a href="./index-management/ttl.html">TTL policy</a>.</li>
 </ul>
 <p>Each of <code>.composite()</code>, <code>.field_overrides()</code> and <code>.ttl()</code> replaces whatever an earlier call in the
 same chain set, so call each at most once. A field override or a TTL path may not repeat. These
-rules, and the structural rules of each index in <a href="./index-management/composite.html">Composite and vector indexes</a>,
+rules, and the structural rules of each index in <a href="./index-management/composite.html">Composite indexes</a>,
 are checked at <code>.plan()</code>/<code>.sync()</code> before anything is written, and return <code>InvalidParametersError</code>
 naming what is wrong. Every other rule, including the rules of the database’s edition, is
 Firestore’s: <code>.plan()</code> and <code>.sync()</code> send what you declare, and Firestore answers <code>INVALID_ARGUMENT</code>
@@ -548,6 +583,14 @@ separate way to configure that default today.</p>
 <p><code>.plan()</code> and <code>.sync()</code> reconcile a whole declaration. Four calls under <code>db.fluent().indexes()</code> do
 one thing each, with no declaration, diff or pruning: <code>list()</code>, <code>create()</code>, <code>delete()</code> and
 <code>update_field()</code>. The <a href="./sql/indexes.html">SQL index statements</a> run through the same calls.</p>
+<p>Use a declaration for the indexes that your code keeps in step with Firestore: the statement owns
+its collection group, creates what is missing, and with <code>.prune_undeclared()</code> removes what is not
+declared, see <a href="#ownership-one-statement-owns-one-collection-group">Ownership</a>. Use the one-off
+calls to act on one index or field without owning the group: creating a single index, deleting an
+index by its ID, listing what exists, or setting the TTL or override of one field. They compare
+nothing with a declaration and never prune. The two also differ on an index that exists:
+<code>create()</code> fails with <code>DataConflictError</code> where <code>.sync()</code> counts that answer as done when the
+listing shows the index.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use std::time::Duration;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
@@ -726,7 +769,7 @@ group of its own that it empties again:</p>
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="index-management/composite.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="index-management/single-field.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -740,7 +783,7 @@ group of its own that it empties again:</p>
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="index-management/composite.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="index-management/single-field.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
