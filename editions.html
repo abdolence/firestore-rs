@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8c26b8e7.js";
+            window.path_to_searchindex_js = "searchindex-0924e14d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-9adac9e1.js"></script>
@@ -215,7 +215,7 @@ a row where both behave the same. A number points to the notes under the table.<
 <tr><td>Automatic single-field indexes</td><td>Admin</td><td>yes</td><td>none</td></tr>
 <tr><td>Single-field overrides</td><td>Admin</td><td>yes</td><td>none<sup class="footnote-reference" id="fr-exempt-1"><a href="#footnote-exempt">10</a></sup></td></tr>
 <tr><td>Composite index of one field</td><td>Admin</td><td>a vector field only</td><td>yes</td></tr>
-<tr><td>Unique indexes</td><td>Admin</td><td>no</td><td>yes</td></tr>
+<tr><td><a href="./index-management/ttl-and-enterprise.html#unique-indexes">Unique indexes</a></td><td>Admin</td><td>no</td><td>yes, over one field or more</td></tr>
 <tr><td>Index density<sup class="footnote-reference" id="fr-density-1"><a href="#footnote-density">11</a></sup></td><td>Admin</td><td><code>SparseAll</code> only</td><td><code>Dense</code> by default, or <code>SparseAny</code><sup class="footnote-reference" id="fr-search-sparse-any-1"><a href="#footnote-search-sparse-any">12</a></sup></td></tr>
 <tr><td><code>__name__</code> appended to an index</td><td>Admin</td><td>yes</td><td>no</td></tr>
 <tr><td>TTL policy</td><td>Admin</td><td>yes</td><td>yes</td></tr>
@@ -289,9 +289,9 @@ and the stages run in the order they are written.
 <a href="./editions/semantics.html">Query and write semantics</a> lists every difference, with the SQL spelling
 of each.</p>
 <h2 id="indexes"><a class="header" href="#indexes">Indexes</a></h2>
-<p>An Enterprise edition database builds no index on its own, takes indexes of one field, unique and
-dense indexes, and search indexes. A Standard edition database indexes every field automatically,
-and takes single-field overrides. See
+<p>An Enterprise edition database builds no index on its own, takes indexes of one field, unique
+indexes of one field or more, dense and sparse indexes, and search indexes. A Standard edition
+database indexes every field automatically, and takes single-field overrides. See
 <a href="./index-management/composite.html">Composite and vector indexes</a>,
 <a href="./index-management/search.html">Search indexes</a> and
 <a href="./index-management/ttl-and-enterprise.html">TTL and the Enterprise edition</a> for the rules, and

@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8c26b8e7.js";
+            window.path_to_searchindex_js = "../searchindex-0924e14d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9adac9e1.js"></script>
@@ -296,8 +296,9 @@ index cannot be named: <code>CREATE INDEX by_customer ON ..</code> is refused.</
 <li>a column takes a direction or a mode, never both;</li>
 <li>the options of a search index are those of
 <a href="../index-management/search.html">Search indexes</a>. The <em>density</em> of an index says which documents it
-holds an entry for, see <a href="../index-management/ttl-and-enterprise.html#density">Density</a>, and a
-<em>unique</em> index refuses a second document with the same values;</li>
+holds an entry for, see <a href="../index-management/ttl-and-enterprise.html#density">Density</a>. A <em>unique</em>
+index of one column or more refuses a second document with the same values in all its columns,
+see <a href="../index-management/ttl-and-enterprise.html#unique-indexes">Unique indexes</a>;</li>
 <li><code>IF NOT EXISTS</code> makes an index that already exists the outcome instead of an error: the statement
 returns the listed index that the definition matches. Without a wait it comes back in the state
 Firestore lists; with a wait, an index another caller is still building is returned once it is

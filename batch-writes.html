@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8c26b8e7.js";
+            window.path_to_searchindex_js = "searchindex-0924e14d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-9adac9e1.js"></script>
@@ -297,7 +297,9 @@ Each takes an optional <a href="./preconditions.html">write precondition</a>. On
 precondition fails just that one write; on the streaming writer it fails the whole stream.</p>
 <h2 id="on-the-enterprise-edition"><a class="header" href="#on-the-enterprise-edition">On the Enterprise edition</a></h2>
 <p>An Enterprise edition database can hold unique indexes, which refuse a write that would give two
-documents the same entry. Such a write returns <code>DataConflictError</code>, see
+documents the same entry. The simple writer reports a refused write as the status code 6,
+<code>ALREADY_EXISTS</code>, in <code>statuses</code>, and the streaming writer ends its response stream with
+<code>DataConflictError</code>, see
 <a href="./index-management/ttl-and-enterprise.html#unique-indexes">Unique indexes</a>.</p>
 
                     </main>

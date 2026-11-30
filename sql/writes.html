@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-8c26b8e7.js";
+            window.path_to_searchindex_js = "../searchindex-0924e14d.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-9adac9e1.js"></script>
@@ -198,8 +198,12 @@ are not allowed”, and nothing is written.</li>
 </ul>
 <h2 id="on-conflict"><a class="header" href="#on-conflict">ON CONFLICT</a></h2>
 <ul>
-<li><code>ON CONFLICT</code> takes only the target <code>(__name__)</code>, since Firestore has no other unique
-constraint, and <code>DO NOTHING</code> also accepts no target;</li>
+<li><code>ON CONFLICT</code> takes only the target <code>(__name__)</code>, and <code>DO NOTHING</code> also accepts no target. A
+row conflicts with the stored document of the same name and with no other document. A
+<a href="../index-management/ttl-and-enterprise.html#unique-indexes">unique index</a> is not a conflict
+target: a row that gives another document the same value in one fails with <code>DataConflictError</code>,
+<code>ALREADY_EXISTS</code>, for <code>DO UPDATE</code> and for <code>DO NOTHING</code>, and <code>ON CONFLICT (email)</code> is refused
+before any request;</li>
 <li>in <code>DO UPDATE</code>, <code>excluded.col</code> is a field of the new row, and a bare column is a field of the
 stored document. A <code>WHERE</code> on <code>DO UPDATE</code> leaves the stored document unchanged, and does not
 count it, when it is false for it;</li>
