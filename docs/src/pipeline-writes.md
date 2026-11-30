@@ -100,6 +100,11 @@ Only an `update` pipeline and an `UPDATE` statement select stored documents and 
 select, so a document that does not exist is not there to write. Core's `update()` names the
 document by its ID, and creates it unless a precondition says otherwise.
 
+These are Firestore's semantics, and the library adds no rule of its own. A Core `update()` goes to
+Firestore as an update `Write` of a commit, which creates a missing document unless an `exists`
+precondition is set. A pipeline write goes as Firestore's `update`, `insert`, `upsert` or `delete`
+stage at the end of the pipeline, which writes the documents that the stages before it yield.
+
 To create a document or change some fields of a stored one in a single write, use Core's
 `update().fields(..)` for one ID, and `ON CONFLICT .. DO UPDATE` for the rows of a `SELECT` or of
 `VALUES`. A pipeline `upsert` replaces the stored document, and has no write that merges into it.
