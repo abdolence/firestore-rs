@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-003e1564.js";
+            window.path_to_searchindex_js = "searchindex-4873cca6.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -244,10 +244,11 @@ let generated_id: Option&lt;String&gt; = created.id;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <h2 id="updating-a-document"><a class="header" href="#updating-a-document">Updating a document</a></h2>
-<p><code>update()</code> writes the object to the document with the given ID. Without <code>.fields(..)</code> the object
-replaces the whole document, and the fields it does not have are removed. With <code>.fields(..)</code>, the
-field mask of the write, only the listed fields are written, and the rest of the stored document
-is left as it is:</p>
+<p><code>update()</code> writes the object to the document with the given ID, and creates the document when it
+does not exist. Without <code>.fields(..)</code> the object replaces the whole document, and the fields it
+does not have are removed. With <code>.fields(..)</code>, the field mask of the write, only the listed fields
+are written: the rest of a stored document is left as it is, and a new document holds only the
+listed fields:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
 </span><span class="boring">#[derive(Debug, Clone, Deserialize, Serialize)]
@@ -285,12 +286,13 @@ let object_updated: MyTestStructure = db
 <p>A path in <code>.fields(..)</code> such as <code>address.city</code> sets one field inside a stored map, and <code>address</code>
 replaces the whole map. A listed field that the object does not have is removed from the stored
 document.</p>
-<p><code>update()</code> also creates the document when it does not exist yet, and then stores only the listed
-fields when <code>.fields(..)</code> is given. Add a precondition to make it fail on a missing document, or
-to make it create only, see <a href="./preconditions.html">Update/delete preconditions</a>. Server side
-changes such as incrementing a number are in <a href="./document-transformations.html">Document transformations</a>.
-How <code>insert()</code> and <code>update()</code> compare with the writes of pipelines and SQL is in
-<a href="./pipeline-writes.html#choosing-a-write">Choosing a write</a>.</p>
+<p>A precondition changes what happens to a missing or a stored document: with <code>Exists(true)</code> the
+write fails with <code>NOT_FOUND</code> when the document does not exist, and with <code>Exists(false)</code> it fails
+with <code>ALREADY_EXISTS</code> when the document exists, as <code>insert()</code> does. See
+<a href="./preconditions.html">Update/delete preconditions</a>.</p>
+<p>Server-side changes such as incrementing a number are in
+<a href="./document-transformations.html">Document transformations</a>. <a href="./pipeline-writes.html#choosing-a-write">Choosing a write</a>
+compares <code>insert()</code> and <code>update()</code> with the writes of pipelines and SQL.</p>
 <h2 id="deleting-a-document"><a class="header" href="#deleting-a-document">Deleting a document</a></h2>
 <p><code>delete()</code> removes the document with the given ID. Deleting a document that does not exist is not
 an error:</p>
