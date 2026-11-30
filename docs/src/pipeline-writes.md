@@ -93,7 +93,7 @@ database; pipeline and SQL writes need Enterprise.
 | SQL `UPDATE .. SET ..` | Writes nothing and counts 0 | Sets the listed fields and keeps the others; `SET address.city = ..` sets one field inside a stored map |
 | SQL `INSERT` | Creates it | Fails with `ALREADY_EXISTS` |
 | SQL `INSERT OR REPLACE` | Creates it | Replaces it with the new row |
-| SQL `INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..` | Creates it from the whole new row and does not apply `SET` | Sets the `SET` fields and keeps every other field, including those the new row has. A false `WHERE` leaves it unchanged and counts 0 |
+| SQL `INSERT .. ON CONFLICT (__name__) DO UPDATE SET ..` | Creates it from the whole new row and does not apply `SET` | Sets the `SET` fields and keeps every other stored field. A field of the new row that `SET` does not name is not written; `SET col = excluded.col` writes it. A false `WHERE` leaves it unchanged and counts 0 |
 | SQL `INSERT .. ON CONFLICT (__name__) DO NOTHING` | Creates it | Leaves it unchanged and counts 0 |
 
 Only an `update` pipeline and an `UPDATE` statement select stored documents and write what they
