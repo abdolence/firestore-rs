@@ -78,10 +78,11 @@ let generated_id: Option<String> = created.id;
 
 ## Updating a document
 
-`update()` writes the object to the document with the given ID. Without `.fields(..)` the object
-replaces the whole document, and the fields it does not have are removed. With `.fields(..)`, the
-field mask of the write, only the listed fields are written, and the rest of the stored document
-is left as it is:
+`update()` writes the object to the document with the given ID, and creates the document when it
+does not exist. Without `.fields(..)` the object replaces the whole document, and the fields it
+does not have are removed. With `.fields(..)`, the field mask of the write, only the listed fields
+are written: the rest of a stored document is left as it is, and a new document holds only the
+listed fields:
 
 ```rust,no_run
 # use firestore::*;
@@ -124,12 +125,14 @@ A path in `.fields(..)` such as `address.city` sets one field inside a stored ma
 replaces the whole map. A listed field that the object does not have is removed from the stored
 document.
 
-`update()` also creates the document when it does not exist yet, and then stores only the listed
-fields when `.fields(..)` is given. Add a precondition to make it fail on a missing document, or
-to make it create only, see [Update/delete preconditions](./preconditions.md). Server side
-changes such as incrementing a number are in [Document transformations](./document-transformations.md).
-How `insert()` and `update()` compare with the writes of pipelines and SQL is in
-[Choosing a write](./pipeline-writes.md#choosing-a-write).
+A precondition changes what happens to a missing or a stored document: with `Exists(true)` the
+write fails with `NOT_FOUND` when the document does not exist, and with `Exists(false)` it fails
+with `ALREADY_EXISTS` when the document exists, as `insert()` does. See
+[Update/delete preconditions](./preconditions.md).
+
+Server-side changes such as incrementing a number are in
+[Document transformations](./document-transformations.md). [Choosing a write](./pipeline-writes.md#choosing-a-write)
+compares `insert()` and `update()` with the writes of pipelines and SQL.
 
 ## Deleting a document
 
