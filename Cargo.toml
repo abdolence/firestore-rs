@@ -79,7 +79,7 @@ cargo-husky = { version = "1.5", default-features = false, features = ["run-for-
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tokio = { version = "1", features = ["full"] }
 tempfile = "3"
-approx = "0.5"
+approx = "0.7"
 serde_bytes = "0.11"
 rustls = "0.23"
 
