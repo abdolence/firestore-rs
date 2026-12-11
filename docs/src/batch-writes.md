@@ -1,8 +1,10 @@
 # Batch writes
 
 The library supports batch writes as an alternative to [transactions](./transactions.md) for bulk
-loads and migrations. A batch write does not commit atomically: each queued write succeeds or
-fails on its own. Use a transaction instead when the writes need to commit together.
+loads and migrations. What a failed write does depends on the writer. On the simple writer each
+queued write succeeds or fails on its own. On the streaming writer the writes of one batch are
+applied together: a failed write fails its batch and ends the stream, and the batches sent before
+it stay applied. Use a transaction instead when the writes need to commit together.
 
 There are two batch writers:
 

@@ -75,11 +75,11 @@ where
 
     /// Sends every queued write through the batch's [`FirestoreBatchWriter`], consuming it.
     ///
-    /// Unlike a [`FirestoreTransaction`](crate::FirestoreTransaction), a batch does not commit
-    /// atomically: each queued write can succeed or fail independently of the others. What
-    /// happens on the wire depends on which writer created this batch - see
-    /// [`FirestoreSimpleBatchWriter`](crate::FirestoreSimpleBatchWriter) and
-    /// [`FirestoreStreamingBatchWriter`](crate::FirestoreStreamingBatchWriter).
+    /// What a failed write does depends on which writer created this batch. On
+    /// [`FirestoreSimpleBatchWriter`](crate::FirestoreSimpleBatchWriter) each queued write
+    /// succeeds or fails on its own. On
+    /// [`FirestoreStreamingBatchWriter`](crate::FirestoreStreamingBatchWriter) the writes of this
+    /// batch are applied together, and a failed write fails the batch and ends the stream.
     ///
     /// Returns an error if the underlying writer's request fails.
     #[inline]
