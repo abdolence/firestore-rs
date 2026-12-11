@@ -45,7 +45,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     }
     current_batch.write().await?;
 
-    println!("Transaction update/delete on collection");
+    println!("Transaction update/delete/insert on collection");
 
     let mut transaction = db.begin_transaction().await?;
 
@@ -68,9 +68,21 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .document_id("test-5")
         .add_to_transaction(&mut transaction)?;
 
-    transaction.commit().await?;
+    let new_id = db
+        .fluent()
+        .insert()
+        .into(TEST_COLLECTION_NAME)
+        .generate_document_id()
+        .object(&MyTestStructure {
+            some_id: "generated".to_string(),
+            some_string: "Inserted in the transaction".to_string(),
+        })
+        .add_to_transaction(&mut transaction)?;
 
-    println!("Listing objects as a stream with updated test-0 and removed test-5");
+    transaction.commit().await?;
+    println!("Inserted {} in the same transaction", new_id.as_str());
+
+    println!("Listing objects as a stream with the changes of the transaction");
     // Query as a stream our data
     let objs: Vec<MyTestStructure> = db
         .fluent()

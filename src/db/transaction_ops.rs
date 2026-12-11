@@ -1,6 +1,7 @@
+use crate::db::create::document_id_or_generated;
 use crate::db::safe_document_path;
 use crate::{
-    FirestoreDb, FirestoreError, FirestoreFieldTransform, FirestoreResult,
+    FirestoreDb, FirestoreDocumentId, FirestoreError, FirestoreFieldTransform, FirestoreResult,
     FirestoreWritePrecondition,
 };
 use gcloud_sdk::google::firestore::v1::Write;
@@ -152,12 +153,11 @@ pub trait FirestoreTransactionOps {
     /// Queues a create-or-replace of `obj` at `document_id` in `collection_id`, under this
     /// transaction's own documents path.
     ///
-    /// A Firestore transaction cannot create a document with a server-generated ID, so this -
-    /// with an explicit `document_id` - is how a transaction creates a document. `update_only`
-    /// restricts the write to those field paths, leaving the rest of an existing document
-    /// untouched; `precondition` fails the whole commit if the document's current state does not
-    /// match it; `update_transforms` runs additional server-side transforms atomically with the
-    /// write.
+    /// To create a document that must not exist yet, or one with a generated ID, use
+    /// [`create_object`](Self::create_object). `update_only` restricts the write to those field
+    /// paths, leaving the rest of an existing document untouched; `precondition` fails the whole
+    /// commit if the document's current state does not match it; `update_transforms` runs
+    /// additional server-side transforms atomically with the write.
     ///
     /// Returns an error if `collection_id` or `document_id` fails Firestore's ID validation, or
     /// if `obj` cannot be serialized.
@@ -213,6 +213,64 @@ pub trait FirestoreTransactionOps {
             precondition,
             update_transforms,
         })
+    }
+
+    /// Queues the creation of `obj` in `collection_id`, under this transaction's own documents
+    /// path, and returns the ID of the new document: `document_id` when given, otherwise one
+    /// generated here as Firestore's own clients do, 20 random letters and digits.
+    ///
+    /// The commit fails with
+    /// [`FirestoreError::DataConflictError`](crate::errors::FirestoreError::DataConflictError)
+    /// if a document with that ID exists by then. Nothing is sent until the transaction commits,
+    /// and a commit returns no documents, so the ID is what the caller gets back.
+    ///
+    /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
+    /// validation, or if `obj` cannot be serialized.
+    fn create_object<T, S>(
+        &mut self,
+        collection_id: &str,
+        document_id: Option<S>,
+        obj: &T,
+    ) -> FirestoreResult<FirestoreDocumentId>
+    where
+        T: Serialize + Sync + Send,
+        S: AsRef<str>,
+    {
+        self.create_object_at(
+            &self.get_documents_path().clone(),
+            collection_id,
+            document_id,
+            obj,
+        )
+    }
+
+    /// Same as [`create_object`](Self::create_object), at an explicit `parent` path instead of
+    /// this transaction's own documents path.
+    ///
+    /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
+    /// validation, or if `obj` cannot be serialized.
+    fn create_object_at<T, S>(
+        &mut self,
+        parent: &str,
+        collection_id: &str,
+        document_id: Option<S>,
+        obj: &T,
+    ) -> FirestoreResult<FirestoreDocumentId>
+    where
+        T: Serialize + Sync + Send,
+        S: AsRef<str>,
+    {
+        let document_id = document_id_or_generated(document_id)?;
+        self.update_object_at(
+            parent,
+            collection_id,
+            document_id.as_str(),
+            obj,
+            None,
+            Some(FirestoreWritePrecondition::Exists(false)),
+            vec![],
+        )?;
+        Ok(document_id)
     }
 
     /// Queues a delete of `document_id` in `collection_id`, under this transaction's own

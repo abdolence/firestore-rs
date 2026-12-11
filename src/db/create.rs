@@ -1,27 +1,12 @@
 use crate::db::support::FirestoreCreateSupport;
 use crate::db::validate_path_segment;
 use crate::FirestoreInstant;
-use crate::{FirestoreDb, FirestoreResult};
+use crate::{FirestoreDb, FirestoreDocumentId, FirestoreResult};
 use async_trait::async_trait;
 use gcloud_sdk::google::firestore::v1::*;
 use rand::distr::{Alphanumeric, SampleString};
 use serde::{Deserialize, Serialize};
 use tracing::*;
-
-/// Validates the IDs for a create request before it reaches the server.
-///
-/// `document_id` is validated only when `Some`: `None` means "generate one", and that empty
-/// placeholder must not be rejected as an invalid document ID.
-fn validate_create_doc_ids<S: AsRef<str>>(
-    collection_id: &str,
-    document_id: Option<&S>,
-) -> FirestoreResult<()> {
-    validate_path_segment(collection_id, "collection_id")?;
-    if let Some(document_id) = document_id {
-        validate_path_segment(document_id.as_ref(), "document_id")?;
-    }
-    Ok(())
-}
 
 const GENERATED_ID_LENGTH: usize = 20;
 
@@ -32,6 +17,19 @@ const GENERATED_ID_LENGTH: usize = 20;
 /// cannot create a second document.
 fn generate_document_id() -> String {
     Alphanumeric.sample_string(&mut rand::rng(), GENERATED_ID_LENGTH)
+}
+
+/// The ID a create uses: `document_id` validated when given, a generated one when `None`.
+///
+/// An explicit but invalid ID, an empty one included, is an error and never falls back to
+/// generating one.
+pub(crate) fn document_id_or_generated<S: AsRef<str>>(
+    document_id: Option<S>,
+) -> FirestoreResult<FirestoreDocumentId> {
+    FirestoreDocumentId::new(match document_id {
+        Some(document_id) => document_id.as_ref().to_string(),
+        None => generate_document_id(),
+    })
 }
 
 #[async_trait]
@@ -67,7 +65,8 @@ impl FirestoreCreateSupport for FirestoreDb {
     where
         S: AsRef<str> + Send,
     {
-        validate_create_doc_ids(collection_id, document_id.as_ref())?;
+        validate_path_segment(collection_id, "collection_id")?;
+        let document_id = document_id_or_generated(document_id)?;
 
         let span = span!(
             Level::DEBUG,
@@ -79,10 +78,7 @@ impl FirestoreCreateSupport for FirestoreDb {
 
         let create_document_request = CreateDocumentRequest {
             parent: parent.into(),
-            document_id: document_id
-                .as_ref()
-                .map(|id| id.as_ref().to_string())
-                .unwrap_or_else(generate_document_id),
+            document_id: document_id.as_str().to_string(),
             mask: return_only_fields.as_ref().map(|masks| DocumentMask {
                 field_paths: masks.clone(),
             }),
@@ -112,7 +108,7 @@ impl FirestoreCreateSupport for FirestoreDb {
         span.in_scope(|| {
             debug!(
                 collection_id,
-                document_id = document_id.as_ref().map(|id| id.as_ref()),
+                document_id = document_id.as_str(),
                 "Created a new document.",
             );
         });
@@ -176,25 +172,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rejects_invalid_collection_id() {
-        assert!(validate_create_doc_ids::<String>("users", None).is_ok());
-        assert!(validate_create_doc_ids::<String>("a/b", None).is_err());
-        assert!(validate_create_doc_ids::<String>("", None).is_err());
-    }
-
-    #[test]
-    fn validates_document_id_only_when_some() {
-        assert!(validate_create_doc_ids("users", Some(&"user-1".to_string())).is_ok());
-        assert!(validate_create_doc_ids("users", Some(&"a/b".to_string())).is_err());
-        assert!(
-            validate_create_doc_ids("users", Some(&"".to_string())).is_err(),
-            "an explicit empty document_id must not silently auto-generate"
+    fn explicit_id_is_kept_and_validated() {
+        assert_eq!(
+            document_id_or_generated(Some("user-1")).unwrap(),
+            FirestoreDocumentId::new("user-1").unwrap()
         );
+        assert!(document_id_or_generated(Some("a/b")).is_err());
     }
 
     #[test]
-    fn none_document_id_is_always_valid() {
-        // `None` means "generate an ID"; it must never be validated as an ID.
-        assert!(validate_create_doc_ids::<String>("users", None).is_ok());
+    fn empty_explicit_id_does_not_fall_back_to_generating() {
+        assert!(document_id_or_generated(Some("")).is_err());
     }
 }

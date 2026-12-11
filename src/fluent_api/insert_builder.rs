@@ -4,7 +4,10 @@
 //! and the data to be inserted into Firestore. It supports inserting both raw
 //! [`Document`](gcloud_sdk::google::firestore::v1::Document) types and serializable Rust objects.
 
-use crate::{FirestoreCreateSupport, FirestoreResult};
+use crate::{
+    FirestoreBatch, FirestoreBatchWriter, FirestoreCreateSupport, FirestoreDocumentId,
+    FirestoreResult, FirestoreTransactionOps,
+};
 use gcloud_sdk::google::firestore::v1::Document;
 use serde::{Deserialize, Serialize};
 
@@ -75,6 +78,10 @@ where
     /// Configures the operation to generate the document ID in the library, as Firestore's own
     /// clients do: 20 random letters and digits. The ID is the same on every attempt of the
     /// request, so a retry cannot create a second document.
+    ///
+    /// The ID exists before anything is sent, so a transaction or a batch can create the document
+    /// too, with [`add_to_transaction`](FirestoreInsertObjExecuteBuilder::add_to_transaction) or
+    /// [`add_to_batch`](FirestoreInsertObjExecuteBuilder::add_to_batch). Both return the ID.
     #[inline]
     pub fn generate_document_id(self) -> FirestoreInsertDocObjBuilder<'a, D> {
         FirestoreInsertDocObjBuilder::new(self.db, self.collection_id, None)
@@ -330,5 +337,197 @@ where
                 )
                 .await
         }
+    }
+
+    /// Queues the creation of this object on `transaction`, to be sent when the transaction
+    /// commits, and returns the ID of the new document: the one given with `document_id`, or the
+    /// one generated here.
+    ///
+    /// The commit fails with
+    /// [`FirestoreError::DataConflictError`](crate::errors::FirestoreError::DataConflictError) if
+    /// a document with that ID exists by then. A commit returns no documents, so
+    /// `return_only_fields` does not apply.
+    ///
+    /// [`run_transaction`](crate::FirestoreDb::run_transaction) runs the closure again only after
+    /// Firestore aborted the transaction, when nothing was written, so a generated ID that changes
+    /// on that attempt cannot leave a second document behind.
+    ///
+    /// Returns an error, queuing nothing, if the document ID is invalid or the object cannot be
+    /// serialized.
+    ///
+    /// ```rust,no_run
+    /// use firestore::FirestoreDb;
+    /// use serde::{Deserialize, Serialize};
+    ///
+    /// #[derive(Clone, Debug, Deserialize, Serialize)]
+    /// struct Order {
+    ///     item: String,
+    /// }
+    ///
+    /// # async fn example(db: FirestoreDb, order: Order) -> Result<(), Box<dyn std::error::Error>> {
+    /// let mut transaction = db.begin_transaction().await?;
+    /// let order_id = db
+    ///     .fluent()
+    ///     .insert()
+    ///     .into("orders")
+    ///     .generate_document_id()
+    ///     .object(&order)
+    ///     .add_to_transaction(&mut transaction)?;
+    /// transaction.commit().await?;
+    /// # let _ = order_id;
+    /// # Ok(())
+    /// # }
+    /// ```
+    #[inline]
+    pub fn add_to_transaction<TO>(
+        self,
+        transaction: &mut TO,
+    ) -> FirestoreResult<FirestoreDocumentId>
+    where
+        TO: FirestoreTransactionOps,
+    {
+        if let Some(parent) = self.parent {
+            transaction.create_object_at(
+                parent.as_str(),
+                self.collection_id.as_str(),
+                self.document_id,
+                self.object,
+            )
+        } else {
+            transaction.create_object(self.collection_id.as_str(), self.document_id, self.object)
+        }
+    }
+
+    /// Queues the creation of this object on `batch`, to be sent when the batch is written, and
+    /// returns the ID of the new document: the one given with `document_id`, or the one generated
+    /// here.
+    ///
+    /// That one write fails if a document with that ID exists when the batch is written. A batch
+    /// returns no documents, so `return_only_fields` does not apply.
+    ///
+    /// Returns an error, queuing nothing, if the document ID is invalid or the object cannot be
+    /// serialized.
+    #[inline]
+    pub fn add_to_batch<W>(
+        self,
+        batch: &mut FirestoreBatch<'_, W>,
+    ) -> FirestoreResult<FirestoreDocumentId>
+    where
+        W: FirestoreBatchWriter,
+    {
+        if let Some(parent) = self.parent {
+            batch.create_object_at(
+                parent.as_str(),
+                self.collection_id.as_str(),
+                self.document_id,
+                self.object,
+            )
+        } else {
+            batch.create_object(self.collection_id.as_str(), self.document_id, self.object)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FirestoreInsertInitialBuilder;
+    use crate::errors::FirestoreError;
+    use crate::fluent_api::tests::mockdb::MockDatabase;
+    use crate::{FirestoreDocumentId, FirestoreTransactionData};
+    use gcloud_sdk::google::firestore::v1::precondition::ConditionType;
+    use gcloud_sdk::google::firestore::v1::write::Operation;
+    use serde::{Deserialize, Serialize};
+    use tracing::Span;
+
+    const DOCUMENTS_PATH: &str = "projects/test-project/databases/(default)/documents";
+
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    struct Order {
+        item: String,
+    }
+
+    fn order() -> Order {
+        Order {
+            item: "tea".to_string(),
+        }
+    }
+
+    fn empty_transaction() -> FirestoreTransactionData {
+        FirestoreTransactionData::new(vec![1], DOCUMENTS_PATH.to_string(), Span::none(), vec![])
+    }
+
+    fn only_write_name_and_precondition(
+        transaction: &FirestoreTransactionData,
+    ) -> (String, Option<ConditionType>) {
+        let [write] = transaction.writes().as_slice() else {
+            panic!("expected exactly one queued write");
+        };
+        let Some(Operation::Update(document)) = &write.operation else {
+            panic!("expected an update write");
+        };
+        (
+            document.name.clone(),
+            write
+                .current_document
+                .as_ref()
+                .and_then(|precondition| precondition.condition_type),
+        )
+    }
+
+    #[test]
+    fn generated_id_is_returned_and_queued_as_a_create() {
+        let mut transaction = empty_transaction();
+        let order = order();
+
+        let id = FirestoreInsertInitialBuilder::new(&MockDatabase {})
+            .into("orders")
+            .generate_document_id()
+            .object(&order)
+            .add_to_transaction(&mut transaction)
+            .unwrap();
+
+        assert_eq!(id.as_str().len(), 20);
+        assert!(id.as_str().chars().all(|c| c.is_ascii_alphanumeric()));
+        let (name, precondition) = only_write_name_and_precondition(&transaction);
+        assert_eq!(name, format!("{DOCUMENTS_PATH}/orders/{}", id.as_str()));
+        assert_eq!(precondition, Some(ConditionType::Exists(false)));
+    }
+
+    #[test]
+    fn explicit_id_and_parent_make_the_document_name() {
+        let mut transaction = empty_transaction();
+        let order = order();
+        let parent = format!("{DOCUMENTS_PATH}/users/user-1");
+
+        let id = FirestoreInsertInitialBuilder::new(&MockDatabase {})
+            .into("orders")
+            .document_id("order-1")
+            .parent(&parent)
+            .object(&order)
+            .add_to_transaction(&mut transaction)
+            .unwrap();
+
+        assert_eq!(id, FirestoreDocumentId::new("order-1").unwrap());
+        let (name, precondition) = only_write_name_and_precondition(&transaction);
+        assert_eq!(name, format!("{parent}/orders/order-1"));
+        assert_eq!(precondition, Some(ConditionType::Exists(false)));
+    }
+
+    #[test]
+    fn invalid_explicit_id_queues_nothing() {
+        let mut transaction = empty_transaction();
+        let order = order();
+
+        let result = FirestoreInsertInitialBuilder::new(&MockDatabase {})
+            .into("orders")
+            .document_id("a/b")
+            .object(&order)
+            .add_to_transaction(&mut transaction);
+
+        assert!(matches!(
+            result,
+            Err(FirestoreError::InvalidParametersError(_))
+        ));
+        assert!(transaction.writes().is_empty());
     }
 }
