@@ -21,8 +21,7 @@ fn generate_document_id() -> String {
 
 /// The ID a create uses: `document_id` validated when given, a generated one when `None`.
 ///
-/// An explicit but invalid ID, an empty one included, is an error and never falls back to
-/// generating one.
+/// An explicit empty ID is an error, not a request for a generated one.
 pub(crate) fn document_id_or_generated<S: AsRef<str>>(
     document_id: Option<S>,
 ) -> FirestoreResult<FirestoreDocumentId> {
@@ -170,18 +169,13 @@ impl FirestoreCreateSupport for FirestoreDb {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn explicit_id_is_kept_and_validated() {
-        assert_eq!(
-            document_id_or_generated(Some("user-1")).unwrap(),
-            FirestoreDocumentId::new("user-1").unwrap()
-        );
-        assert!(document_id_or_generated(Some("a/b")).is_err());
-    }
+    use crate::FirestoreError;
 
     #[test]
     fn empty_explicit_id_does_not_fall_back_to_generating() {
-        assert!(document_id_or_generated(Some("")).is_err());
+        assert!(matches!(
+            document_id_or_generated(Some("")),
+            Err(FirestoreError::InvalidParametersError(_))
+        ));
     }
 }

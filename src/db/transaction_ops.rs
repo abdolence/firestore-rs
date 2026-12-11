@@ -146,8 +146,8 @@ pub trait FirestoreTransactionOps {
     where
         I: TryInto<gcloud_sdk::google::firestore::v1::Write, Error = FirestoreError>;
 
-    /// Returns the documents path that `update_object`, `delete_by_id` and `transform` resolve
-    /// against when no explicit parent is given.
+    /// Returns the documents path that `update_object`, `create_object`, `delete_by_id` and
+    /// `transform` resolve against when no explicit parent is given.
     fn get_documents_path(&self) -> &String;
 
     /// Queues a create-or-replace of `obj` at `document_id` in `collection_id`, under this
@@ -221,11 +221,11 @@ pub trait FirestoreTransactionOps {
     ///
     /// The commit fails with
     /// [`FirestoreError::DataConflictError`](crate::errors::FirestoreError::DataConflictError)
-    /// if a document with that ID exists by then. Nothing is sent until the transaction commits,
-    /// and a commit returns no documents, so the ID is what the caller gets back.
+    /// if a document with that ID exists by then. A commit returns no documents, so the ID is what
+    /// the caller gets back.
     ///
     /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
-    /// validation, or if `obj` cannot be serialized.
+    /// validation, or if `obj` cannot be serialised.
     fn create_object<T, S>(
         &mut self,
         collection_id: &str,
@@ -248,7 +248,7 @@ pub trait FirestoreTransactionOps {
     /// this transaction's own documents path.
     ///
     /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
-    /// validation, or if `obj` cannot be serialized.
+    /// validation, or if `obj` cannot be serialised.
     fn create_object_at<T, S>(
         &mut self,
         parent: &str,

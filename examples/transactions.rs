@@ -80,7 +80,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         .add_to_transaction(&mut transaction)?;
 
     transaction.commit().await?;
-    println!("Inserted {} in the same transaction", new_id.as_str());
+    println!("Inserted {new_id} in the same transaction");
 
     println!("Listing objects as a stream with the changes of the transaction");
     // Query as a stream our data
@@ -96,6 +96,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     objs.iter().for_each(|obj| {
         println!("Object in stream: {obj:?}");
     });
+
+    db.fluent()
+        .delete()
+        .from(TEST_COLLECTION_NAME)
+        .document_id(new_id.as_str())
+        .execute()
+        .await?;
 
     Ok(())
 }

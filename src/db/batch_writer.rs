@@ -156,11 +156,13 @@ where
     /// and returns the ID of the new document: `document_id` when given, otherwise one generated
     /// here as Firestore's own clients do, 20 random letters and digits.
     ///
-    /// That one write fails if a document with that ID exists when the batch is written; a
-    /// batch's writes are not atomic, so the others are unaffected.
+    /// When a document with that ID exists, the simple writer reports `ALREADY_EXISTS` for that
+    /// write in its statuses and applies the others, while the streaming writer fails its whole
+    /// stream. The simple writer sends a batch again after `UNAVAILABLE` or its own request
+    /// timeout, so a create that the first attempt applied comes back as `ALREADY_EXISTS`.
     ///
     /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
-    /// validation, or if `obj` cannot be serialized.
+    /// validation, or if `obj` cannot be serialised.
     pub fn create_object<T, S>(
         &mut self,
         collection_id: &str,
@@ -183,7 +185,7 @@ where
     /// this batch's own documents path.
     ///
     /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
-    /// validation, or if `obj` cannot be serialized.
+    /// validation, or if `obj` cannot be serialised.
     pub fn create_object_at<T, S>(
         &mut self,
         parent: &str,

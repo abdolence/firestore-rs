@@ -349,11 +349,11 @@ where
     /// `return_only_fields` does not apply.
     ///
     /// [`run_transaction`](crate::FirestoreDb::run_transaction) runs the closure again only after
-    /// Firestore aborted the transaction, when nothing was written, so a generated ID that changes
-    /// on that attempt cannot leave a second document behind.
+    /// an attempt that committed nothing, so a generated ID that changes on the next attempt
+    /// cannot leave a second document behind.
     ///
     /// Returns an error, queuing nothing, if the document ID is invalid or the object cannot be
-    /// serialized.
+    /// serialised.
     ///
     /// ```rust,no_run
     /// use firestore::FirestoreDb;
@@ -402,11 +402,12 @@ where
     /// returns the ID of the new document: the one given with `document_id`, or the one generated
     /// here.
     ///
-    /// That one write fails if a document with that ID exists when the batch is written. A batch
-    /// returns no documents, so `return_only_fields` does not apply.
+    /// A batch returns no documents, so `return_only_fields` does not apply. What happens when a
+    /// document with that ID exists depends on the batch writer, see
+    /// [`FirestoreBatch::create_object`].
     ///
     /// Returns an error, queuing nothing, if the document ID is invalid or the object cannot be
-    /// serialized.
+    /// serialised.
     #[inline]
     pub fn add_to_batch<W>(
         self,
