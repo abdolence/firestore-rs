@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-48ff2d84.js";
+            window.path_to_searchindex_js = "searchindex-9f07dc18.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -180,8 +180,10 @@
                     <main>
                         <h1 id="batch-writes"><a class="header" href="#batch-writes">Batch writes</a></h1>
 <p>The library supports batch writes as an alternative to <a href="./transactions.html">transactions</a> for bulk
-loads and migrations. A batch write does not commit atomically: each queued write succeeds or
-fails on its own. Use a transaction instead when the writes need to commit together.</p>
+loads and migrations. What a failed write does depends on the writer. On the simple writer each
+queued write succeeds or fails on its own. On the streaming writer the writes of one batch are
+applied together: a failed write fails its batch and ends the stream, and the batches sent before
+it stay applied. Use a transaction instead when the writes need to commit together.</p>
 <p>There are two batch writers:</p>
 <ul>
 <li><code>db.create_simple_batch_writer()</code>: one Firestore <code>BatchWrite</code> request per batch, the right
