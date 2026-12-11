@@ -404,9 +404,8 @@ impl FirestoreDb {
     /// [`FirestoreTransactionOptions::new()`]. `func` receives a [`FirestoreDb`] bound to the
     /// transaction's read consistency and the open [`FirestoreTransaction`]; queue writes on the
     /// latter through [`FirestoreTransactionOps`] (`update_object`, `delete_by_id`, `transform`,
-    /// ...) or a fluent chain's `add_to_transaction`. A Firestore transaction cannot create a
-    /// document with a server-generated ID, so `update_object` with an explicit document ID -
-    /// not an insert - is how a transaction creates one.
+    /// ...) or a fluent chain's `add_to_transaction`. An `insert()` queued this way creates a
+    /// document, with a generated ID when none is given, and returns the ID it used.
     ///
     /// On a transient failure - `func` returning [`BackoffError::Transient`], or an `ABORTED`
     /// answer to `Commit` (see [`FirestoreTransaction::commit`]) - the whole transaction is

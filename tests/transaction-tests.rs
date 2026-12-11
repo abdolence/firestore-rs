@@ -4,8 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 mod common;
-use firestore::errors::BackoffError;
+use firestore::errors::{BackoffError, FirestoreError};
 use firestore::*;
+use futures::FutureExt;
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 struct MyTestStructure {
@@ -110,6 +111,114 @@ async fn transaction_tests() -> Result<(), Box<dyn std::error::Error + Send + Sy
             .await;
         assert!(res.is_ok());
     }
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn insert_in_a_transaction_returns_the_id_it_created(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let db = setup().await?;
+    let collection = common::unique_name("integration-test-transaction-insert");
+    let order = MyTestStructure {
+        some_id: "order".to_string(),
+        some_string: "Inserted".to_string(),
+    };
+
+    let generated_id: FirestoreDocumentId = db
+        .run_transaction(|db, transaction| {
+            let collection = collection.clone();
+            let order = order.clone();
+            async move {
+                Ok(db
+                    .fluent()
+                    .insert()
+                    .into(collection)
+                    .generate_document_id()
+                    .object(&order)
+                    .add_to_transaction(transaction)?)
+            }
+            .boxed()
+        })
+        .await?;
+
+    let stored: Option<MyTestStructure> = db
+        .fluent()
+        .select()
+        .by_id_in(&collection)
+        .obj()
+        .one(generated_id.as_str())
+        .await?;
+    assert_eq!(stored.as_ref(), Some(&order));
+
+    let conflict: FirestoreResult<FirestoreDocumentId> = db
+        .run_transaction(|db, transaction| {
+            let collection = collection.clone();
+            let order = order.clone();
+            let existing_id = generated_id.clone();
+            async move {
+                Ok(db
+                    .fluent()
+                    .insert()
+                    .into(collection)
+                    .document_id(existing_id.as_str())
+                    .object(&order)
+                    .add_to_transaction(transaction)?)
+            }
+            .boxed()
+        })
+        .await;
+    assert!(matches!(
+        conflict,
+        Err(FirestoreError::DataConflictError(_))
+    ));
+
+    db.fluent()
+        .delete()
+        .from(&collection)
+        .document_id(generated_id.as_str())
+        .execute()
+        .await?;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn insert_in_a_batch_returns_the_id_it_created(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let db = setup().await?;
+    let collection = common::unique_name("integration-test-batch-insert");
+    let order = MyTestStructure {
+        some_id: "order".to_string(),
+        some_string: "Inserted".to_string(),
+    };
+
+    let batch_writer = db.create_simple_batch_writer().await?;
+    let mut batch = batch_writer.new_batch();
+    let generated_id = db
+        .fluent()
+        .insert()
+        .into(collection.as_str())
+        .generate_document_id()
+        .object(&order)
+        .add_to_batch(&mut batch)?;
+    batch.write().await?;
+
+    let stored: Option<MyTestStructure> = db
+        .fluent()
+        .select()
+        .by_id_in(collection.as_str())
+        .obj()
+        .one(generated_id.as_str())
+        .await?;
+    assert_eq!(stored, Some(order));
+
+    db.fluent()
+        .delete()
+        .from(collection.as_str())
+        .document_id(generated_id.as_str())
+        .execute()
+        .await?;
 
     Ok(())
 }

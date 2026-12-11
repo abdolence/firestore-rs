@@ -1,10 +1,11 @@
+use crate::db::create::document_id_or_generated;
 use crate::db::transaction_ops::{TransformObjectOperation, UpdateObjectOperation};
 use crate::db::DeleteOperation;
 use crate::errors::FirestoreError;
 use crate::FirestoreInstant;
 use crate::{
-    FirestoreDb, FirestoreFieldTransform, FirestoreResult, FirestoreWritePrecondition,
-    FirestoreWriteResult,
+    FirestoreDb, FirestoreDocumentId, FirestoreFieldTransform, FirestoreResult,
+    FirestoreWritePrecondition, FirestoreWriteResult,
 };
 use async_trait::async_trait;
 use gcloud_sdk::google::firestore::v1::Write;
@@ -89,11 +90,11 @@ where
     /// Queues a create-or-replace of `obj` at `document_id` in `collection_id`, under this
     /// batch's own documents path.
     ///
-    /// A Firestore batch write cannot create a document with a server-generated ID, so this -
-    /// with an explicit `document_id` - is how a batch creates one. `update_only` restricts the
-    /// write to those field paths, leaving the rest of an existing document untouched;
-    /// `precondition` fails that one write if the document's current state does not match it;
-    /// `update_transforms` runs additional server-side transforms atomically with the write.
+    /// To create a document that must not exist yet, or one with a generated ID, use
+    /// [`create_object`](Self::create_object). `update_only` restricts the write to those field
+    /// paths, leaving the rest of an existing document untouched; `precondition` fails that one
+    /// write if the document's current state does not match it; `update_transforms` runs
+    /// additional server-side transforms atomically with the write.
     ///
     /// Returns an error if `collection_id` or `document_id` fails Firestore's ID validation, or
     /// if `obj` cannot be serialized.
@@ -149,6 +150,64 @@ where
             precondition,
             update_transforms,
         })
+    }
+
+    /// Queues the creation of `obj` in `collection_id`, under this batch's own documents path,
+    /// and returns the ID of the new document: `document_id` when given, otherwise one generated
+    /// here as Firestore's own clients do, 20 random letters and digits.
+    ///
+    /// When a document with that ID exists, the simple writer reports `ALREADY_EXISTS` for that
+    /// write in its statuses and applies the others, while the streaming writer fails its whole
+    /// stream. The simple writer sends a batch again after `UNAVAILABLE` or its own request
+    /// timeout, so a create that the first attempt applied comes back as `ALREADY_EXISTS`.
+    ///
+    /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
+    /// validation, or if `obj` cannot be serialised.
+    pub fn create_object<T, S>(
+        &mut self,
+        collection_id: &str,
+        document_id: Option<S>,
+        obj: &T,
+    ) -> FirestoreResult<FirestoreDocumentId>
+    where
+        T: Serialize + Sync + Send,
+        S: AsRef<str>,
+    {
+        self.create_object_at(
+            self.db.get_documents_path(),
+            collection_id,
+            document_id,
+            obj,
+        )
+    }
+
+    /// Same as [`create_object`](Self::create_object), at an explicit `parent` path instead of
+    /// this batch's own documents path.
+    ///
+    /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
+    /// validation, or if `obj` cannot be serialised.
+    pub fn create_object_at<T, S>(
+        &mut self,
+        parent: &str,
+        collection_id: &str,
+        document_id: Option<S>,
+        obj: &T,
+    ) -> FirestoreResult<FirestoreDocumentId>
+    where
+        T: Serialize + Sync + Send,
+        S: AsRef<str>,
+    {
+        let document_id = document_id_or_generated(document_id)?;
+        self.update_object_at(
+            parent,
+            collection_id,
+            document_id.as_str(),
+            obj,
+            None,
+            Some(FirestoreWritePrecondition::Exists(false)),
+            vec![],
+        )?;
+        Ok(document_id)
     }
 
     /// Queues a delete of `document_id` in `collection_id`, under this batch's own documents
