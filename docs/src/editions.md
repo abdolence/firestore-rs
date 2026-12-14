@@ -87,7 +87,8 @@ realtimeUpdatesMode: REALTIME_UPDATES_MODE_ENABLED
 ```
 
 The Firestore page of the Google Cloud console lists the databases of a project with the edition
-of each.
+of each. So does `FirestoreDb::list_databases()` with the `admin` feature, see
+[Multiple databases](./client.md#multiple-databases).
 
 With the `admin` feature, `FirestoreDb::read_database_edition()` returns the edition of the
 database the client is connected to. A database that reports no edition reads as `Standard`, the
