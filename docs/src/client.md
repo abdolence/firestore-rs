@@ -100,20 +100,22 @@ project can hold databases of both editions, and a client per database ID reache
 
 With the `admin` feature, `FirestoreDb::list_databases()` lists the databases of the client's
 project with the ID, edition, type and location of each. `database.id.to_string()` is what
-`with_database_id` takes. The type is Firestore native mode or Datastore mode: a client opens only
-a database in native mode, so a caller that connects to what it lists leaves the others out.
-Deleted databases are left out. When Firestore cannot reach a location,
-the listing names it in `unreachable` and still lists the databases of the other locations. The
+`with_database_id` takes. A client of any database ID lists the project, one whose database does
+not exist included. The type is what Firestore reports, Firestore native mode or Datastore
+mode, and is left out when Firestore reports none. Deleted databases are left out. When Firestore
+cannot reach a location, the listing names it in `unreachable` and still lists the databases of
+the other locations, so a caller that treats the listing as complete reads `unreachable` too. The
 emulator does not serve the Admin API, so the call fails there with `UNIMPLEMENTED`.
 
 ```rust,no_run
 # use firestore::*;
 # async fn example(db: FirestoreDb) -> FirestoreResult<()> {
-for database in db.list_databases().await?.databases {
-    if database.database_type == FirestoreDatabaseType::DatastoreMode {
-        continue;
-    }
-    println!("{} {:?} {}", database.id, database.edition, database.location_id);
+let listing = db.list_databases().await?;
+for database in listing.databases {
+    println!("{} {:?} {:?}", database.id, database.edition, database.database_type);
+}
+for location in listing.unreachable {
+    println!("not listed: {location}");
 }
 # Ok(())
 # }
