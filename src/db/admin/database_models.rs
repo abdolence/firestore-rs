@@ -61,22 +61,18 @@ impl Display for FirestoreLocationId {
     }
 }
 
-/// The API a database serves: Firestore in native mode, or in Datastore mode.
-///
-/// [`FirestoreDb`](crate::FirestoreDb) speaks the Firestore API, which a database in Datastore
-/// mode does not serve, so a client cannot read or write one.
+/// The type of a database as Firestore reports it: Firestore in native mode, or in Datastore mode.
 ///
 /// Firestore may add types, so the enum is non-exhaustive.
 #[derive(Debug, Eq, PartialEq, Clone, Copy)]
 #[non_exhaustive]
 pub enum FirestoreDatabaseType {
-    /// Firestore in native mode, the database [`FirestoreDb`](crate::FirestoreDb) opens.
+    /// Firestore in native mode.
     FirestoreNative,
-    /// Firestore in Datastore mode, served through the Datastore API only.
+    /// Firestore in Datastore mode.
     DatastoreMode,
     /// A type this version of the crate does not know, with the raw value Firestore reported.
-    /// A database that reports no type (the raw value `0`) reads here too: no default stands in
-    /// for it.
+    /// The raw value `0`, a database that reports no type, is not a type: it lists as `None`.
     Unknown(i32),
 }
 
@@ -87,14 +83,16 @@ pub struct FirestoreListedDatabase {
     pub id: FirestoreDatabaseId,
     /// The database's edition, the same value
     /// [`FirestoreDb::read_database_edition`](crate::FirestoreDb::read_database_edition) returns
-    /// for it.
+    /// for it. A database that reports no edition (the raw value `0`) is
+    /// [`Standard`](FirestoreDatabaseEdition::Standard), the edition Firestore applies at
+    /// creation.
     pub edition: FirestoreDatabaseEdition,
-    /// The API the database serves. Only
-    /// [`FirestoreNative`](FirestoreDatabaseType::FirestoreNative) databases open with
-    /// [`FirestoreDb`](crate::FirestoreDb).
-    pub database_type: FirestoreDatabaseType,
-    /// The location the database keeps its data in, fixed when it was created.
-    pub location_id: FirestoreLocationId,
+    /// The type Firestore reports for the database, or `None` when it reports none (the raw
+    /// value `0`). Unlike the edition, no type stands in for a missing one.
+    pub database_type: Option<FirestoreDatabaseType>,
+    /// The location the database keeps its data in, fixed when it was created, or `None` when
+    /// Firestore reports none.
+    pub location_id: Option<FirestoreLocationId>,
 }
 
 /// The databases of one project, and what Firestore could not list.
