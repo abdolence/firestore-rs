@@ -1,0 +1,81 @@
+//! The databases of a project, as
+//! [`FirestoreDb::list_databases`](crate::FirestoreDb::list_databases) lists them.
+//!
+//! Nothing here performs I/O.
+
+use crate::errors::{FirestoreError, FirestoreSerializationError};
+use crate::{FirestoreDatabaseEdition, FirestoreResult};
+use rvstruct::ValueStruct;
+
+/// The ID of a database in its project, such as `(default)` or `orders-eu`. Its text is what
+/// [`FirestoreDbOptions::with_database_id`](crate::FirestoreDbOptions::with_database_id) takes.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ValueStruct)]
+pub struct FirestoreDatabaseId(String);
+
+impl FirestoreDatabaseId {
+    /// The ID at the end of a resource name such as `projects/<project>/databases/<id>`, as the
+    /// Admin API names a database. Fails with
+    /// [`DeserializeError`](FirestoreError::DeserializeError) for any other name, since only a
+    /// response carries one.
+    pub(crate) fn from_resource_name(name: &str) -> FirestoreResult<Self> {
+        name.rsplit_once("/databases/")
+            .map(|(_, id)| id)
+            .filter(|id| !id.contains('/'))
+            .map(|id| Self(id.to_string()))
+            .ok_or_else(|| {
+                FirestoreError::DeserializeError(FirestoreSerializationError::from_message(
+                    format!("not a database resource name: {name}"),
+                ))
+            })
+    }
+}
+
+/// The ID of a Firestore location, a region such as `europe-north2` or a multi-region such as
+/// `eur3`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ValueStruct)]
+pub struct FirestoreLocationId(String);
+
+/// The type of a database as Firestore reports it: Firestore in native mode, or in Datastore mode.
+///
+/// Firestore may add types, so the enum is non-exhaustive.
+#[derive(Debug, Eq, PartialEq, Clone, Copy)]
+#[non_exhaustive]
+pub enum FirestoreDatabaseType {
+    /// Firestore in native mode.
+    FirestoreNative,
+    /// Firestore in Datastore mode.
+    DatastoreMode,
+    /// A type this version of the crate does not know, with the raw value Firestore reported.
+    /// The raw value `0`, a database that reports no type, is not a type: it lists as `None`.
+    Unknown(i32),
+}
+
+/// One database of a project, as Firestore lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FirestoreListedDatabase {
+    /// The database's ID, parsed from its resource name.
+    pub id: FirestoreDatabaseId,
+    /// The database's edition, the same value
+    /// [`FirestoreDb::read_database_edition`](crate::FirestoreDb::read_database_edition) returns
+    /// for it. A database that reports no edition (the raw value `0`) is
+    /// [`Standard`](FirestoreDatabaseEdition::Standard), the edition Firestore applies at
+    /// creation.
+    pub edition: FirestoreDatabaseEdition,
+    /// The type Firestore reports for the database, or `None` when it reports none (the raw
+    /// value `0`). Unlike the edition, no type stands in for a missing one.
+    pub database_type: Option<FirestoreDatabaseType>,
+    /// The location the database keeps its data in, fixed when it was created, or `None` when
+    /// Firestore reports none.
+    pub location_id: Option<FirestoreLocationId>,
+}
+
+/// The databases of one project, and what Firestore could not list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FirestoreDatabaseListing {
+    /// The listed databases. Deleted databases are left out.
+    pub databases: Vec<FirestoreListedDatabase>,
+    /// The resource names Firestore could not list databases from, such as
+    /// `projects/my-project/locations/europe-west1` while that region is unavailable. The
+    /// databases there are missing from [`databases`](Self::databases).
+    pub unreachable: Vec<String>,
+}

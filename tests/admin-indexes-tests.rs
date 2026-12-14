@@ -3,11 +3,14 @@
 //! caller's own data depends on, and prunes both groups to an empty declaration at the end even
 //! when an earlier assertion fails.
 //!
-//! `plan_is_read_only_and_scoped_to_the_owned_group` and
-//! `database_edition_is_read_from_both_databases` make no writes and run in seconds, so they run
-//! by default. Every other test here creates, updates or deletes real indexes, overrides or
-//! TTL policy in `GCP_PROJECT` and takes most of an hour: each index or field operation it waits
-//! on can take minutes, even on an empty collection. So each carries `#[ignore]` and only runs on
+//! `plan_is_read_only_and_scoped_to_the_owned_group`,
+//! `database_edition_is_read_from_both_databases`,
+//! `both_databases_are_listed_with_their_editions_and_types` and
+//! `databases_are_listed_through_a_client_of_a_missing_database` make no writes and run in
+//! seconds, so they run by default. Every other test here creates, updates or deletes real
+//! indexes, overrides or TTL policy in `GCP_PROJECT` and takes most of an hour: each index or
+//! field operation it waits on can take minutes, even on an empty collection. So each carries
+//! `#[ignore]` and only runs on
 //! `cargo test --test admin-indexes-tests --features admin -- --ignored --nocapture`.
 //! `search_indexes_against_real_firestore_enterprise` runs against the Enterprise edition database
 //! `GCP_ENTERPRISE_DATABASE_ID` of the same project instead, on a group of its own.
@@ -29,12 +32,12 @@ use firestore::*;
 use futures::FutureExt;
 use gcloud_sdk::google::firestore::admin::v1::firestore_admin_client::FirestoreAdminClient;
 use gcloud_sdk::google::firestore::admin::v1::{Index as ProtoIndex, ListIndexesRequest};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::panic::AssertUnwindSafe;
 use std::time::Duration;
 
 mod common;
-use common::{setup, setup_enterprise, setup_enterprise_unseeded};
+use common::{config_env_var, setup, setup_enterprise, setup_enterprise_unseeded};
 
 const SYNC_GROUP: &str = "firestore-rs-index-sync-test";
 const PROBE_GROUP: &str = "firestore-rs-index-probe";
@@ -507,6 +510,68 @@ async fn database_edition_is_read_from_both_databases(
 
     assert_eq!(standard, FirestoreDatabaseEdition::Standard);
     assert_eq!(enterprise, FirestoreDatabaseEdition::Enterprise);
+    Ok(())
+}
+
+/// `GCP_PROJECT` lists its `(default)` database as Standard edition and
+/// `GCP_ENTERPRISE_DATABASE_ID` as Enterprise edition, both in Firestore native mode.
+#[tokio::test]
+async fn both_databases_are_listed_with_their_editions_and_types(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let listing = setup().await?.list_databases().await?;
+    let databases: HashMap<_, _> = listing
+        .databases
+        .iter()
+        .map(|database| {
+            (
+                database.id.clone(),
+                (database.edition, database.database_type),
+            )
+        })
+        .collect();
+
+    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID.to_string());
+    let enterprise_id = FirestoreDatabaseId::new(config_env_var("GCP_ENTERPRISE_DATABASE_ID")?);
+    assert_eq!(
+        databases.get(&default_id),
+        Some(&(
+            FirestoreDatabaseEdition::Standard,
+            Some(FirestoreDatabaseType::FirestoreNative)
+        )),
+        "{listing:?}"
+    );
+    assert_eq!(
+        databases.get(&enterprise_id),
+        Some(&(
+            FirestoreDatabaseEdition::Enterprise,
+            Some(FirestoreDatabaseType::FirestoreNative)
+        )),
+        "{listing:?}"
+    );
+    Ok(())
+}
+
+/// A client whose own database does not exist still lists the databases of its project, so a
+/// caller can list before it has chosen one.
+#[tokio::test]
+async fn databases_are_listed_through_a_client_of_a_missing_database(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let missing = FirestoreDb::with_options(
+        FirestoreDbOptions::new(config_env_var("GCP_PROJECT")?)
+            .with_database_id("firestore-rs-no-such-database".to_string()),
+    )
+    .await?;
+
+    let listing = missing.list_databases().await?;
+
+    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID.to_string());
+    assert!(
+        listing
+            .databases
+            .iter()
+            .any(|database| database.id == default_id),
+        "{listing:?}"
+    );
     Ok(())
 }
 
