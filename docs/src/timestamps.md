@@ -108,3 +108,25 @@ All of them change the representation only for Firestore serialisation.
 `FirestoreTimestamp` and `FirestoreInstant` still serialise as a string to JSON,
 so the same model can be reused for JSON and Firestore, while a plain `SystemTime`
 keeps the default serde representation.
+
+## Other date and time crates
+
+A model built on another date and time crate keeps a `SystemTime` field, or
+converts its values through `SystemTime` or `FirestoreTimestamp`. For example,
+`time::OffsetDateTime` of the [time](https://github.com/time-rs/time) crate
+converts to and from `SystemTime` with `From`.
+
+The protobuf `Timestamp` (`gcloud_sdk::prost_types::Timestamp`) has no serde
+support, so a field of that type cannot be serialised. It converts to and from
+`FirestoreTimestamp`:
+
+```rust
+# use firestore::*;
+# use firestore::gcloud_sdk::prost_types::Timestamp;
+# fn example() -> Result<(), Box<dyn std::error::Error>> {
+let timestamp: FirestoreTimestamp = Timestamp { seconds: 1_700_000_000, nanos: 0 }.try_into()?;
+let back: Timestamp = timestamp.into();
+# let _ = back;
+# Ok(())
+# }
+```
