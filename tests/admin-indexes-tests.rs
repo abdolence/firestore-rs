@@ -4,11 +4,13 @@
 //! when an earlier assertion fails.
 //!
 //! `plan_is_read_only_and_scoped_to_the_owned_group`,
-//! `database_edition_is_read_from_both_databases` and
-//! `both_databases_are_listed_with_their_editions` make no writes and run in seconds, so they run
-//! by default. Every other test here creates, updates or deletes real indexes, overrides or
-//! TTL policy in `GCP_PROJECT` and takes most of an hour: each index or field operation it waits
-//! on can take minutes, even on an empty collection. So each carries `#[ignore]` and only runs on
+//! `database_edition_is_read_from_both_databases`,
+//! `both_databases_are_listed_with_their_editions_and_types` and
+//! `databases_are_listed_through_a_client_of_a_missing_database` make no writes and run in
+//! seconds, so they run by default. Every other test here creates, updates or deletes real
+//! indexes, overrides or TTL policy in `GCP_PROJECT` and takes most of an hour: each index or
+//! field operation it waits on can take minutes, even on an empty collection. So each carries
+//! `#[ignore]` and only runs on
 //! `cargo test --test admin-indexes-tests --features admin -- --ignored --nocapture`.
 //! `search_indexes_against_real_firestore_enterprise` runs against the Enterprise edition database
 //! `GCP_ENTERPRISE_DATABASE_ID` of the same project instead, on a group of its own.
@@ -534,7 +536,7 @@ async fn both_databases_are_listed_with_their_editions_and_types(
         databases.get(&default_id),
         Some(&(
             FirestoreDatabaseEdition::Standard,
-            FirestoreDatabaseType::FirestoreNative
+            Some(FirestoreDatabaseType::FirestoreNative)
         )),
         "{listing:?}"
     );
@@ -542,8 +544,32 @@ async fn both_databases_are_listed_with_their_editions_and_types(
         databases.get(&enterprise_id),
         Some(&(
             FirestoreDatabaseEdition::Enterprise,
-            FirestoreDatabaseType::FirestoreNative
+            Some(FirestoreDatabaseType::FirestoreNative)
         )),
+        "{listing:?}"
+    );
+    Ok(())
+}
+
+/// A client whose own database does not exist still lists the databases of its project, so a
+/// caller can list before it has chosen one.
+#[tokio::test]
+async fn databases_are_listed_through_a_client_of_a_missing_database(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let missing = FirestoreDb::with_options(
+        FirestoreDbOptions::new(config_env_var("GCP_PROJECT")?)
+            .with_database_id("firestore-rs-no-such-database".to_string()),
+    )
+    .await?;
+
+    let listing = missing.list_databases().await?;
+
+    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID)?;
+    assert!(
+        listing
+            .databases
+            .iter()
+            .any(|database| database.id == default_id),
         "{listing:?}"
     );
     Ok(())
