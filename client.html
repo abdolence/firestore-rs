@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-9f07dc18.js";
+            window.path_to_searchindex_js = "searchindex-82cfa1e5.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -256,6 +256,25 @@ so you can specify the database ID in the options:</p>
 <p>The <em>edition</em>, Standard or Enterprise, belongs to a database, so the database ID chooses it too. A
 project can hold databases of both editions, and a client per database ID reaches each. See
 <a href="./editions.html">Standard and Enterprise editions</a> for what each edition runs.</p>
+<p>With the <code>admin</code> feature, <code>FirestoreDb::list_databases()</code> lists the databases of the client’s
+project with the ID, edition, type and location of each. <code>database.id.to_string()</code> is what
+<code>with_database_id</code> takes. A client of any database ID lists the project, one whose database does
+not exist included. The type is what Firestore reports, Firestore native mode or Datastore
+mode, and is left out when Firestore reports none. Deleted databases are left out. When Firestore
+cannot reach a location, the listing names it in <code>unreachable</code> and still lists the databases of
+the other locations, so a caller that treats the listing as complete reads <code>unreachable</code> too. The
+emulator does not serve the Admin API, so the call fails there with <code>UNIMPLEMENTED</code>.</p>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; FirestoreResult&lt;()&gt; {
+</span>let listing = db.list_databases().await?;
+for database in listing.databases {
+    println!("{} {:?} {:?}", database.id, database.edition, database.database_type);
+}
+for location in listing.unreachable {
+    println!("not listed: {location}");
+}
+<span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
 
                     </main>
 
