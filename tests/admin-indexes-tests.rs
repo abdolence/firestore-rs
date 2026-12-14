@@ -3,8 +3,9 @@
 //! caller's own data depends on, and prunes both groups to an empty declaration at the end even
 //! when an earlier assertion fails.
 //!
-//! `plan_is_read_only_and_scoped_to_the_owned_group` and
-//! `database_edition_is_read_from_both_databases` make no writes and run in seconds, so they run
+//! `plan_is_read_only_and_scoped_to_the_owned_group`,
+//! `database_edition_is_read_from_both_databases` and
+//! `both_databases_are_listed_with_their_editions` make no writes and run in seconds, so they run
 //! by default. Every other test here creates, updates or deletes real indexes, overrides or
 //! TTL policy in `GCP_PROJECT` and takes most of an hour: each index or field operation it waits
 //! on can take minutes, even on an empty collection. So each carries `#[ignore]` and only runs on
@@ -29,12 +30,12 @@ use firestore::*;
 use futures::FutureExt;
 use gcloud_sdk::google::firestore::admin::v1::firestore_admin_client::FirestoreAdminClient;
 use gcloud_sdk::google::firestore::admin::v1::{Index as ProtoIndex, ListIndexesRequest};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::panic::AssertUnwindSafe;
 use std::time::Duration;
 
 mod common;
-use common::{setup, setup_enterprise, setup_enterprise_unseeded};
+use common::{config_env_var, setup, setup_enterprise, setup_enterprise_unseeded};
 
 const SYNC_GROUP: &str = "firestore-rs-index-sync-test";
 const PROBE_GROUP: &str = "firestore-rs-index-probe";
@@ -507,6 +508,33 @@ async fn database_edition_is_read_from_both_databases(
 
     assert_eq!(standard, FirestoreDatabaseEdition::Standard);
     assert_eq!(enterprise, FirestoreDatabaseEdition::Enterprise);
+    Ok(())
+}
+
+/// `GCP_PROJECT` lists its `(default)` database as Standard edition and
+/// `GCP_ENTERPRISE_DATABASE_ID` as Enterprise edition.
+#[tokio::test]
+async fn both_databases_are_listed_with_their_editions(
+) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let listing = setup().await?.list_databases().await?;
+    let editions: HashMap<_, _> = listing
+        .databases
+        .iter()
+        .map(|database| (database.id.clone(), database.edition))
+        .collect();
+
+    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID)?;
+    let enterprise_id = FirestoreDatabaseId::new(config_env_var("GCP_ENTERPRISE_DATABASE_ID")?)?;
+    assert_eq!(
+        editions.get(&default_id),
+        Some(&FirestoreDatabaseEdition::Standard),
+        "{listing:?}"
+    );
+    assert_eq!(
+        editions.get(&enterprise_id),
+        Some(&FirestoreDatabaseEdition::Enterprise),
+        "{listing:?}"
+    );
     Ok(())
 }
 

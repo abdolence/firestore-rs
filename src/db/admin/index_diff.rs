@@ -112,6 +112,14 @@ impl From<DatabaseEdition> for FirestoreDatabaseEdition {
     }
 }
 
+/// From the raw value of the Admin API's `Database.database_edition`.
+impl From<i32> for FirestoreDatabaseEdition {
+    fn from(reported: i32) -> Self {
+        DatabaseEdition::try_from(reported)
+            .map_or(FirestoreDatabaseEdition::Unknown(reported), Into::into)
+    }
+}
+
 impl From<FirestoreIndexDensity> for ProtoDensity {
     fn from(density: FirestoreIndexDensity) -> Self {
         match density {

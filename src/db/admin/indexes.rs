@@ -24,9 +24,9 @@ use crate::{
 use gcloud_sdk::google::firestore::admin::v1::field as proto_field;
 use gcloud_sdk::google::firestore::admin::v1::firestore_admin_client::FirestoreAdminClient;
 use gcloud_sdk::google::firestore::admin::v1::{
-    database::DatabaseEdition, CreateIndexRequest, DeleteIndexRequest, Field as ProtoField,
-    GetDatabaseRequest, GetFieldRequest, Index as ProtoIndex, ListFieldsRequest,
-    ListIndexesRequest, UpdateFieldRequest,
+    CreateIndexRequest, DeleteIndexRequest, Field as ProtoField, GetDatabaseRequest,
+    GetFieldRequest, Index as ProtoIndex, ListFieldsRequest, ListIndexesRequest,
+    UpdateFieldRequest,
 };
 use gcloud_sdk::google::longrunning::operations_client::OperationsClient;
 use gcloud_sdk::google::longrunning::Operation;
@@ -399,9 +399,7 @@ impl FirestoreDb {
             .into_inner();
         let elapsed = FirestoreInstant::now().duration_since(began);
         span.record("/firestore/response_time", elapsed.as_millis());
-        let reported = database.database_edition;
-        Ok(DatabaseEdition::try_from(reported)
-            .map_or(FirestoreDatabaseEdition::Unknown(reported), Into::into))
+        Ok(database.database_edition.into())
     }
 
     /// The group a statement naming `group` owns, with the database's edition read once, so every

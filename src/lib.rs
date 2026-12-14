@@ -95,7 +95,7 @@
 //! | `auth-default-crypto` (default) | The aws-lc-rs rustls crypto provider service account keys sign their tokens with; without it, install a rustls `CryptoProvider` before creating a client |
 //! | `caching-memory` | In-memory collection and document cache, kept current by a listener or by polling |
 //! | `caching-persistent` | The same cache backed by an on-disk database |
-//! | `admin` | Declarative index management and bulk delete: composite indexes, vector indexes, single-field overrides, TTL policy, and `BulkDeleteDocuments` |
+//! | `admin` | Declarative index management, bulk delete and listing the databases of a project: composite indexes, vector indexes, single-field overrides, TTL policy, `BulkDeleteDocuments` and `ListDatabases` |
 //! | `sql` | SQL statements in the BigQuery (GoogleSQL) dialect, translated into pipelines: see `FirestoreExprBuilder::sql` |
 //! | `codegen` | The fluent pipeline code of a SQL `SELECT` as Rust source, to port a statement to application code: see `FirestoreSqlStatement::fluent_rust` |
 //! | `json-conversion` | Converts values and documents to and from JSON: a lossless tagged form for export and import, and a plain form for display |
