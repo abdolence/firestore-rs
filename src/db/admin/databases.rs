@@ -2,14 +2,26 @@
 
 use crate::errors::FirestoreError;
 use crate::{
-    FirestoreDatabaseId, FirestoreDatabaseListing, FirestoreDb, FirestoreInstant,
-    FirestoreListedDatabase, FirestoreLocationId, FirestoreResult,
+    FirestoreDatabaseId, FirestoreDatabaseListing, FirestoreDatabaseType, FirestoreDb,
+    FirestoreInstant, FirestoreListedDatabase, FirestoreLocationId, FirestoreResult,
 };
+use gcloud_sdk::google::firestore::admin::v1::database::DatabaseType;
 use gcloud_sdk::google::firestore::admin::v1::{
     Database, ListDatabasesRequest, ListDatabasesResponse,
 };
 use gcloud_sdk::RequestTimeouts;
 use tracing::*;
+
+/// From the raw value of the Admin API's `Database.type`.
+impl From<i32> for FirestoreDatabaseType {
+    fn from(reported: i32) -> Self {
+        match DatabaseType::try_from(reported) {
+            Ok(DatabaseType::FirestoreNative) => FirestoreDatabaseType::FirestoreNative,
+            Ok(DatabaseType::DatastoreMode) => FirestoreDatabaseType::DatastoreMode,
+            Ok(DatabaseType::Unspecified) | Err(_) => FirestoreDatabaseType::Unknown(reported),
+        }
+    }
+}
 
 impl TryFrom<Database> for FirestoreListedDatabase {
     type Error = FirestoreError;
@@ -29,6 +41,7 @@ impl TryFrom<Database> for FirestoreListedDatabase {
         Ok(FirestoreListedDatabase {
             id: FirestoreDatabaseId::new(id)?,
             edition: database.database_edition.into(),
+            database_type: database.r#type.into(),
             location_id: FirestoreLocationId::new(database.location_id)?,
         })
     }
@@ -94,10 +107,11 @@ mod tests {
     use gcloud_sdk::prost::Message as _;
 
     const LIST_DATABASES: &str = "/google.firestore.admin.v1.FirestoreAdmin/ListDatabases";
+    const UNKNOWN_DATABASE_TYPE: i32 = 99;
     const UNREACHABLE_REGION: &str = "projects/fake-firestore/locations/europe-west1";
 
     #[tokio::test]
-    async fn databases_are_listed_with_their_edition_and_location() {
+    async fn databases_are_listed_with_their_edition_type_and_location() {
         let fake = FakeFirestore::start(|method, bytes| match method {
             LIST_DATABASES => {
                 let request = ListDatabasesRequest::decode(bytes).unwrap();
@@ -109,12 +123,26 @@ mod tests {
                             name: "projects/fake-firestore/databases/(default)".to_string(),
                             location_id: "nam5".to_string(),
                             database_edition: DatabaseEdition::Unspecified.into(),
+                            r#type: DatabaseType::FirestoreNative.into(),
                             ..Default::default()
                         },
                         Database {
                             name: "projects/fake-firestore/databases/orders-eu".to_string(),
                             location_id: "eur3".to_string(),
                             database_edition: DatabaseEdition::Enterprise.into(),
+                            r#type: DatabaseType::DatastoreMode.into(),
+                            ..Default::default()
+                        },
+                        Database {
+                            name: "projects/fake-firestore/databases/future".to_string(),
+                            location_id: "nam5".to_string(),
+                            r#type: UNKNOWN_DATABASE_TYPE,
+                            ..Default::default()
+                        },
+                        Database {
+                            name: "projects/fake-firestore/databases/untyped".to_string(),
+                            location_id: "nam5".to_string(),
+                            r#type: DatabaseType::Unspecified.into(),
                             ..Default::default()
                         },
                     ],
@@ -138,12 +166,26 @@ mod tests {
                     FirestoreListedDatabase {
                         id: FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID).unwrap(),
                         edition: FirestoreDatabaseEdition::Standard,
+                        database_type: FirestoreDatabaseType::FirestoreNative,
                         location_id: FirestoreLocationId::new("nam5").unwrap(),
                     },
                     FirestoreListedDatabase {
                         id: FirestoreDatabaseId::new("orders-eu").unwrap(),
                         edition: FirestoreDatabaseEdition::Enterprise,
+                        database_type: FirestoreDatabaseType::DatastoreMode,
                         location_id: FirestoreLocationId::new("eur3").unwrap(),
+                    },
+                    FirestoreListedDatabase {
+                        id: FirestoreDatabaseId::new("future").unwrap(),
+                        edition: FirestoreDatabaseEdition::Standard,
+                        database_type: FirestoreDatabaseType::Unknown(UNKNOWN_DATABASE_TYPE),
+                        location_id: FirestoreLocationId::new("nam5").unwrap(),
+                    },
+                    FirestoreListedDatabase {
+                        id: FirestoreDatabaseId::new("untyped").unwrap(),
+                        edition: FirestoreDatabaseEdition::Standard,
+                        database_type: FirestoreDatabaseType::Unknown(0),
+                        location_id: FirestoreLocationId::new("nam5").unwrap(),
                     },
                 ],
                 unreachable: vec![UNREACHABLE_REGION.to_string()],

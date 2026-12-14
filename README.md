@@ -46,7 +46,7 @@ Library provides a simple API for Google Firestore based on the official gRPC AP
   overrides and TTL policy, planned and synced with one call, following the edition of the database;
 - Bulk delete behind the same `admin` feature: removes every document in named collection groups,
   at any depth across the whole database, in the background;
-- Listing the databases of a project with the edition and location of each, behind the same `admin`
+- Listing the databases of a project with the edition, type and location of each, behind the same `admin`
   feature;
 - Converting values and documents to JSON and back behind an opt-in `json-conversion` feature: a lossless form
   for export and import, and a plain form for display;

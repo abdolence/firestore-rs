@@ -61,6 +61,25 @@ impl Display for FirestoreLocationId {
     }
 }
 
+/// The API a database serves: Firestore in native mode, or in Datastore mode.
+///
+/// [`FirestoreDb`](crate::FirestoreDb) speaks the Firestore API, which a database in Datastore
+/// mode does not serve, so a client cannot read or write one.
+///
+/// Firestore may add types, so the enum is non-exhaustive.
+#[derive(Debug, Eq, PartialEq, Clone, Copy)]
+#[non_exhaustive]
+pub enum FirestoreDatabaseType {
+    /// Firestore in native mode, the database [`FirestoreDb`](crate::FirestoreDb) opens.
+    FirestoreNative,
+    /// Firestore in Datastore mode, served through the Datastore API only.
+    DatastoreMode,
+    /// A type this version of the crate does not know, with the raw value Firestore reported.
+    /// A database that reports no type (the raw value `0`) reads here too: no default stands in
+    /// for it.
+    Unknown(i32),
+}
+
 /// One database of a project, as Firestore lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FirestoreListedDatabase {
@@ -70,6 +89,10 @@ pub struct FirestoreListedDatabase {
     /// [`FirestoreDb::read_database_edition`](crate::FirestoreDb::read_database_edition) returns
     /// for it.
     pub edition: FirestoreDatabaseEdition,
+    /// The API the database serves. Only
+    /// [`FirestoreNative`](FirestoreDatabaseType::FirestoreNative) databases open with
+    /// [`FirestoreDb`](crate::FirestoreDb).
+    pub database_type: FirestoreDatabaseType,
     /// The location the database keeps its data in, fixed when it was created.
     pub location_id: FirestoreLocationId,
 }

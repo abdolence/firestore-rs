@@ -512,27 +512,38 @@ async fn database_edition_is_read_from_both_databases(
 }
 
 /// `GCP_PROJECT` lists its `(default)` database as Standard edition and
-/// `GCP_ENTERPRISE_DATABASE_ID` as Enterprise edition.
+/// `GCP_ENTERPRISE_DATABASE_ID` as Enterprise edition, both in Firestore native mode.
 #[tokio::test]
-async fn both_databases_are_listed_with_their_editions(
+async fn both_databases_are_listed_with_their_editions_and_types(
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let listing = setup().await?.list_databases().await?;
-    let editions: HashMap<_, _> = listing
+    let databases: HashMap<_, _> = listing
         .databases
         .iter()
-        .map(|database| (database.id.clone(), database.edition))
+        .map(|database| {
+            (
+                database.id.clone(),
+                (database.edition, database.database_type),
+            )
+        })
         .collect();
 
     let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID)?;
     let enterprise_id = FirestoreDatabaseId::new(config_env_var("GCP_ENTERPRISE_DATABASE_ID")?)?;
     assert_eq!(
-        editions.get(&default_id),
-        Some(&FirestoreDatabaseEdition::Standard),
+        databases.get(&default_id),
+        Some(&(
+            FirestoreDatabaseEdition::Standard,
+            FirestoreDatabaseType::FirestoreNative
+        )),
         "{listing:?}"
     );
     assert_eq!(
-        editions.get(&enterprise_id),
-        Some(&FirestoreDatabaseEdition::Enterprise),
+        databases.get(&enterprise_id),
+        Some(&(
+            FirestoreDatabaseEdition::Enterprise,
+            FirestoreDatabaseType::FirestoreNative
+        )),
         "{listing:?}"
     );
     Ok(())

@@ -99,8 +99,10 @@ project can hold databases of both editions, and a client per database ID reache
 [Standard and Enterprise editions](./editions.md) for what each edition runs.
 
 With the `admin` feature, `FirestoreDb::list_databases()` lists the databases of the client's
-project with the ID, edition and location of each. `database.id.to_string()` is what
-`with_database_id` takes. Deleted databases are left out. When Firestore cannot reach a location,
+project with the ID, edition, type and location of each. `database.id.to_string()` is what
+`with_database_id` takes. The type is Firestore native mode or Datastore mode: a client opens only
+a database in native mode, so a caller that connects to what it lists leaves the others out.
+Deleted databases are left out. When Firestore cannot reach a location,
 the listing names it in `unreachable` and still lists the databases of the other locations. The
 emulator does not serve the Admin API, so the call fails there with `UNIMPLEMENTED`.
 
@@ -108,6 +110,9 @@ emulator does not serve the Admin API, so the call fails there with `UNIMPLEMENT
 # use firestore::*;
 # async fn example(db: FirestoreDb) -> FirestoreResult<()> {
 for database in db.list_databases().await?.databases {
+    if database.database_type == FirestoreDatabaseType::DatastoreMode {
+        continue;
+    }
     println!("{} {:?} {}", database.id, database.edition, database.location_id);
 }
 # Ok(())
