@@ -1,6 +1,6 @@
 //! The databases of a project, read with the Admin API's `ListDatabases`.
 
-use crate::errors::{FirestoreError, FirestoreSerializationError};
+use crate::errors::FirestoreError;
 use crate::{
     FirestoreDatabaseId, FirestoreDatabaseListing, FirestoreDatabaseType, FirestoreDb,
     FirestoreInstant, FirestoreListedDatabase, FirestoreLocationId, FirestoreResult,
@@ -16,18 +16,6 @@ impl TryFrom<Database> for FirestoreListedDatabase {
     type Error = FirestoreError;
 
     fn try_from(database: Database) -> Result<Self, Self::Error> {
-        let unreadable_name = || {
-            FirestoreError::DeserializeError(FirestoreSerializationError::from_message(format!(
-                "not a database resource name: {}",
-                database.name
-            )))
-        };
-        let id = database
-            .name
-            .rsplit_once("/databases/")
-            .map(|(_, id)| id)
-            .filter(|id| !id.contains('/'))
-            .ok_or_else(unreadable_name)?;
         let database_type = match DatabaseType::try_from(database.r#type) {
             Ok(DatabaseType::Unspecified) => None,
             Ok(DatabaseType::FirestoreNative) => Some(FirestoreDatabaseType::FirestoreNative),
@@ -35,13 +23,12 @@ impl TryFrom<Database> for FirestoreListedDatabase {
             Err(_) => Some(FirestoreDatabaseType::Unknown(database.r#type)),
         };
         Ok(FirestoreListedDatabase {
-            id: FirestoreDatabaseId::new(id).map_err(|_| unreadable_name())?,
+            id: FirestoreDatabaseId::from_resource_name(&database.name)?,
             edition: database.database_edition.into(),
             database_type,
             location_id: Some(database.location_id)
                 .filter(|location_id| !location_id.is_empty())
-                .map(FirestoreLocationId::new)
-                .transpose()?,
+                .map(FirestoreLocationId::new),
         })
     }
 }
@@ -171,25 +158,25 @@ mod tests {
             FirestoreDatabaseListing {
                 databases: vec![
                     FirestoreListedDatabase {
-                        id: FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID).unwrap(),
+                        id: FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID.to_string()),
                         edition: FirestoreDatabaseEdition::Standard,
                         database_type: Some(FirestoreDatabaseType::FirestoreNative),
-                        location_id: Some(FirestoreLocationId::new("nam5").unwrap()),
+                        location_id: Some(FirestoreLocationId::new("nam5".to_string())),
                     },
                     FirestoreListedDatabase {
-                        id: FirestoreDatabaseId::new("orders-eu").unwrap(),
+                        id: FirestoreDatabaseId::new("orders-eu".to_string()),
                         edition: FirestoreDatabaseEdition::Enterprise,
                         database_type: Some(FirestoreDatabaseType::DatastoreMode),
-                        location_id: Some(FirestoreLocationId::new("eur3").unwrap()),
+                        location_id: Some(FirestoreLocationId::new("eur3".to_string())),
                     },
                     FirestoreListedDatabase {
-                        id: FirestoreDatabaseId::new("future").unwrap(),
+                        id: FirestoreDatabaseId::new("future".to_string()),
                         edition: FirestoreDatabaseEdition::Standard,
                         database_type: Some(FirestoreDatabaseType::Unknown(UNKNOWN_DATABASE_TYPE)),
-                        location_id: Some(FirestoreLocationId::new("nam5").unwrap()),
+                        location_id: Some(FirestoreLocationId::new("nam5".to_string())),
                     },
                     FirestoreListedDatabase {
-                        id: FirestoreDatabaseId::new("bare").unwrap(),
+                        id: FirestoreDatabaseId::new("bare".to_string()),
                         edition: FirestoreDatabaseEdition::Standard,
                         database_type: None,
                         location_id: None,

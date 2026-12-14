@@ -3,63 +3,37 @@
 //!
 //! Nothing here performs I/O.
 
-use crate::errors::FirestoreError;
+use crate::errors::{FirestoreError, FirestoreSerializationError};
 use crate::{FirestoreDatabaseEdition, FirestoreResult};
-use std::fmt::{self, Display, Formatter};
+use rvstruct::ValueStruct;
 
 /// The ID of a database in its project, such as `(default)` or `orders-eu`. Its text is what
 /// [`FirestoreDbOptions::with_database_id`](crate::FirestoreDbOptions::with_database_id) takes.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ValueStruct)]
 pub struct FirestoreDatabaseId(String);
 
 impl FirestoreDatabaseId {
-    /// Fails with
-    /// [`InvalidParametersError`](crate::errors::FirestoreError::InvalidParametersError) for an
-    /// empty ID.
-    pub fn new<S: Into<String>>(id: S) -> FirestoreResult<Self> {
-        let id = id.into();
-        if id.is_empty() {
-            return Err(FirestoreError::invalid_parameters(
-                "database_id",
-                "a database ID must not be empty",
-            ));
-        }
-        Ok(Self(id))
-    }
-}
-
-impl Display for FirestoreDatabaseId {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
+    /// The ID at the end of a resource name such as `projects/<project>/databases/<id>`, as the
+    /// Admin API names a database. Fails with
+    /// [`DeserializeError`](FirestoreError::DeserializeError) for any other name, since only a
+    /// response carries one.
+    pub(crate) fn from_resource_name(name: &str) -> FirestoreResult<Self> {
+        name.rsplit_once("/databases/")
+            .map(|(_, id)| id)
+            .filter(|id| !id.contains('/'))
+            .map(|id| Self(id.to_string()))
+            .ok_or_else(|| {
+                FirestoreError::DeserializeError(FirestoreSerializationError::from_message(
+                    format!("not a database resource name: {name}"),
+                ))
+            })
     }
 }
 
 /// The ID of a Firestore location, a region such as `europe-north2` or a multi-region such as
 /// `eur3`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, ValueStruct)]
 pub struct FirestoreLocationId(String);
-
-impl FirestoreLocationId {
-    /// Fails with
-    /// [`InvalidParametersError`](crate::errors::FirestoreError::InvalidParametersError) for an
-    /// empty ID.
-    pub fn new<S: Into<String>>(id: S) -> FirestoreResult<Self> {
-        let id = id.into();
-        if id.is_empty() {
-            return Err(FirestoreError::invalid_parameters(
-                "location_id",
-                "a location ID must not be empty",
-            ));
-        }
-        Ok(Self(id))
-    }
-}
-
-impl Display for FirestoreLocationId {
-    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
-    }
-}
 
 /// The type of a database as Firestore reports it: Firestore in native mode, or in Datastore mode.
 ///

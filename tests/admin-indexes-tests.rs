@@ -530,8 +530,8 @@ async fn both_databases_are_listed_with_their_editions_and_types(
         })
         .collect();
 
-    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID)?;
-    let enterprise_id = FirestoreDatabaseId::new(config_env_var("GCP_ENTERPRISE_DATABASE_ID")?)?;
+    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID.to_string());
+    let enterprise_id = FirestoreDatabaseId::new(config_env_var("GCP_ENTERPRISE_DATABASE_ID")?);
     assert_eq!(
         databases.get(&default_id),
         Some(&(
@@ -564,7 +564,7 @@ async fn databases_are_listed_through_a_client_of_a_missing_database(
 
     let listing = missing.list_databases().await?;
 
-    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID)?;
+    let default_id = FirestoreDatabaseId::new(FIREBASE_DEFAULT_DATABASE_ID.to_string());
     assert!(
         listing
             .databases
