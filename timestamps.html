@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-82cfa1e5.js";
+            window.path_to_searchindex_js = "searchindex-86002815.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-eb270675.js"></script>
@@ -266,6 +266,22 @@ are the standard types this library cannot change.</p>
 <code>FirestoreTimestamp</code> and <code>FirestoreInstant</code> still serialise as a string to JSON,
 so the same model can be reused for JSON and Firestore, while a plain <code>SystemTime</code>
 keeps the default serde representation.</p>
+<h2 id="other-date-and-time-crates"><a class="header" href="#other-date-and-time-crates">Other date and time crates</a></h2>
+<p>A model built on another date and time crate keeps a <code>SystemTime</code> field, or
+converts its values through <code>SystemTime</code> or <code>FirestoreTimestamp</code>. For example,
+<code>time::OffsetDateTime</code> of the <a href="https://github.com/time-rs/time">time</a> crate
+converts to and from <code>SystemTime</code> with <code>From</code>.</p>
+<p>The protobuf <code>Timestamp</code> (<code>gcloud_sdk::prost_types::Timestamp</code>) has no serde
+support, so a field of that type cannot be serialised. It converts to and from
+<code>FirestoreTimestamp</code>:</p>
+<pre><code class="language-rust"><span class="boring">use firestore::*;
+</span><span class="boring">use firestore::gcloud_sdk::prost_types::Timestamp;
+</span><span class="boring">fn example() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+</span>let timestamp: FirestoreTimestamp = Timestamp { seconds: 1_700_000_000, nanos: 0 }.try_into()?;
+let back: Timestamp = timestamp.into();
+<span class="boring">let _ = back;
+</span><span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
 
                     </main>
 
