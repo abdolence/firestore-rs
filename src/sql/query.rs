@@ -905,8 +905,8 @@ impl FirestoreSqlTranslator<'_> {
         })
     }
 
-    // The value of a literal or a parameter, which `clause` reads while it translates, and so
-    // codegen cannot show a parameter for. `None` for any other expression.
+    // The value of a literal or a parameter, which `clause` reads while it translates, so a
+    // placeholder is refused. `None` for any other expression.
     pub(super) fn bound_value(
         &mut self,
         expr: &Expr,

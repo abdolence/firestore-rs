@@ -1,5 +1,19 @@
 # Migration guide
 
+## 0.70
+
+### The `codegen` feature is removed
+
+The `codegen` cargo feature and `FirestoreSqlStatement::fluent_rust` are gone. The command line tool
+[fsq](https://github.com/abdolence/firestore-cli-rs#fluent-rust-code) prints the same code for a `SELECT`:
+
+```sh
+fsq -p my-project -d my-database codegen \
+    'SELECT title FROM books WHERE genre = @genre' --param 'genre="Dystopian"'
+```
+
+`codegen` turned on the `sql` feature, so a crate that uses SQL statements lists `sql` instead.
+
 ## 0.67
 
 ### Listener parameters move into the sync mode

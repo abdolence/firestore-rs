@@ -135,6 +135,43 @@ impl FirestoreSqlStatement {
         Self::translate_on(db.get_documents_path(), sql, parameters, options)
     }
 
+    /// Translates `sql` as [`translate`](Self::translate) does, but leaves each parameter of a
+    /// `SELECT` in the pipeline as a placeholder, to inspect the pipeline or to write code from
+    /// it. A placeholder is a [`FirestoreExpr::Variable`](crate::FirestoreExpr::Variable) named
+    /// `@name` for `@name`, and `?1`, `?2`... for the `?` parameters in the order of the text.
+    ///
+    /// Needs no client: `documents_path` is the documents root of a database,
+    /// `projects/{project}/databases/{database}/documents`, as
+    /// [`FirestoreDb::get_documents_path`] returns it. Nothing is sent, and a pipeline that holds
+    /// a placeholder cannot run, since no stage defines the variable.
+    ///
+    /// `parameters` binds a value to every parameter, as for `translate`. Only a `SELECT`, alone
+    /// or after `EXPLAIN`, comes back with placeholders: any other statement, such as an `INSERT`,
+    /// holds the values and is what `translate` returns.
+    ///
+    /// Fails where `translate` fails, and for a parameter of a `SELECT` whose value the
+    /// translation reads, which the error's `field` names:
+    ///
+    /// - the count of `LIMIT @n` and `OFFSET @n`, and the percentage of `TABLESAMPLE`;
+    /// - a document name, as in `__name__ = @id`;
+    /// - a subscript without a position function, as in `x[@key]`: `x[OFFSET(@n)]` keeps `@n`;
+    /// - an argument of a search, as in `document_matches(@query)`.
+    pub fn translate_with_placeholders(
+        documents_path: &str,
+        sql: &str,
+        parameters: &FirestoreSqlParameters,
+        options: &FirestoreSqlOptions,
+    ) -> FirestoreResult<Self> {
+        // The values come first: the `VALUES` of an `INSERT` take constants, so with placeholders
+        // alone a write would fail rather than come back as a write.
+        match Self::translate_on(documents_path, sql, parameters, options)? {
+            Self::Query(_) | Self::Explain(_) => {
+                Self::translate_on(documents_path, sql, &parameters.placeholders(), options)
+            }
+            statement => Ok(statement),
+        }
+    }
+
     pub(crate) fn translate_on(
         documents_path: &str,
         sql: &str,

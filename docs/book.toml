@@ -23,6 +23,7 @@ additional-js = ["theme/footnote-tooltips.js"]
 runnable = false
 
 [output.html.redirect]
+"/sql/codegen.html" = "https://github.com/abdolence/firestore-cli-rs#fluent-rust-code"
 "/index-management/ttl-and-enterprise.html" = "/index-management.html#indexes-on-each-edition"
 "/index-management/ttl-and-enterprise.html#ttl-policy" = "/index-management/ttl.html"
 "/index-management/ttl-and-enterprise.html#the-enterprise-edition" = "/index-management.html#indexes-on-each-edition"

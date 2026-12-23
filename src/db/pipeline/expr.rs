@@ -238,6 +238,12 @@ impl From<FirestoreBoolExpr> for FirestoreExpr {
     }
 }
 
+impl From<FirestoreAggregate> for FirestoreFunction {
+    fn from(aggregate: FirestoreAggregate) -> Self {
+        aggregate.0
+    }
+}
+
 impl From<FirestoreValue> for FirestoreExpr {
     fn from(value: FirestoreValue) -> Self {
         Self::Constant(value)
@@ -272,7 +278,7 @@ impl From<FirestoreExpr> for FirestoreSelection {
 
 impl From<FirestoreAggregateSelection> for FirestoreSelection {
     fn from(selection: FirestoreAggregateSelection) -> Self {
-        FirestoreSelection::new(FirestoreExpr::Function(selection.aggregate.0))
+        FirestoreSelection::new(FirestoreExpr::Function(selection.aggregate.into()))
             .with_alias(selection.alias)
     }
 }
