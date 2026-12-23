@@ -2,7 +2,7 @@
 // that might not implement Eq, or their Eq implementation might change.
 #![allow(clippy::derive_partial_eq_without_eq)]
 
-use super::int32_request_field;
+use super::try_into_i32;
 use crate::errors::FirestoreError;
 use crate::{FirestoreCollectionId, FirestoreRequestOptions, FirestoreValue, FirestoreVector};
 use gcloud_sdk::google::firestore::v1::*;
@@ -126,11 +126,11 @@ impl TryFrom<FirestoreQueryParams> for StructuredQuery {
             end_at: params.end_at.map(|end_at| end_at.into()),
             limit: params
                 .limit
-                .map(|limit| int32_request_field("limit", limit))
+                .map(|limit| try_into_i32(limit, "limit"))
                 .transpose()?,
             offset: params
                 .offset
-                .map(|offset| int32_request_field("offset", offset))
+                .map(|offset| try_into_i32(offset, "offset"))
                 .transpose()?
                 .unwrap_or(0),
             order_by: params

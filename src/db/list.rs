@@ -1,4 +1,4 @@
-use super::int32_request_field;
+use super::try_into_i32;
 use crate::FirestoreInstant;
 use crate::*;
 use async_trait::async_trait;
@@ -224,7 +224,7 @@ impl FirestoreDb {
                 .unwrap_or_else(|| self.get_documents_path())
                 .clone(),
             collection_id: params.collection_id,
-            page_size: int32_request_field("page_size", params.page_size)?,
+            page_size: try_into_i32(params.page_size, "page_size")?,
             page_token: params.page_token.unwrap_or_default(),
             order_by: params
                 .order_by
@@ -363,7 +363,7 @@ impl FirestoreDb {
                 .as_ref()
                 .unwrap_or_else(|| self.get_documents_path())
                 .clone(),
-            page_size: int32_request_field("page_size", params.page_size)?,
+            page_size: try_into_i32(params.page_size, "page_size")?,
             page_token: params.page_token.clone().unwrap_or_default(),
             consistency_selector: self
                 .session_params

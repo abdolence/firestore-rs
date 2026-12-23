@@ -706,9 +706,9 @@ where
     Ok(format!("{parent}/{collection_id}/{document_id_ref}"))
 }
 
-// `value` as the int32 the request field `field` carries. A value the field cannot hold is
-// refused, where a cast would send another number.
-fn int32_request_field<N>(field: &str, value: N) -> FirestoreResult<i32>
+// Fails with an error that names the request field `field` when `value` does not fit, where a cast
+// would send another number.
+fn try_into_i32<N>(value: N, field: &str) -> FirestoreResult<i32>
 where
     N: Copy + std::fmt::Display + TryInto<i32>,
 {

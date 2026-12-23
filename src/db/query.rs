@@ -1,4 +1,4 @@
-use super::int32_request_field;
+use super::try_into_i32;
 use crate::FirestoreInstant;
 use crate::*;
 use async_trait::async_trait;
@@ -359,7 +359,7 @@ impl FirestoreQuerySupport for FirestoreDb {
                                     .clone()
                                     .try_into()
                                     .and_then(|query_params| {
-                                        int32_request_field("page_size", params.page_size)
+                                        try_into_i32(params.page_size, "page_size")
                                             .map(|page_size| (query_params, page_size))
                                     });
                             match converted {
