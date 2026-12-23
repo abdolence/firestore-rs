@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-86002815.js";
+            window.path_to_searchindex_js = "searchindex-5e2289c8.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-eb270675.js"></script>
+        <script src="toc-22aeedfe.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -214,9 +214,9 @@ shapes.</p>
 <p>Application code keeps the fluent API, whose field paths are checked when the program compiles. SQL
 is for text that the program does not write: an admin command line, statements kept in
 configuration, statements an LLM agent writes, and queries ported from a SQL database. See
-<a href="./editions/choosing-an-api.html#when-to-use-sql">Choosing Core queries, pipelines or SQL</a>. With the
-<code>codegen</code> feature, <a href="./sql/codegen.html">Fluent code for a statement</a> returns the fluent API code that
-a <code>SELECT</code> translates to, to move a ported statement into application code.</p>
+<a href="./editions/choosing-an-api.html#when-to-use-sql">Choosing Core queries, pipelines or SQL</a>. The
+<a href="./cli.html">command line tool</a> prints the fluent API code that a <code>SELECT</code> translates to, to move a
+ported statement into application code.</p>
 <h2 id="setup"><a class="header" href="#setup">Setup</a></h2>
 <p>SQL is behind the <code>sql</code> cargo feature, off by default:</p>
 <pre><code class="language-toml">[dependencies]
