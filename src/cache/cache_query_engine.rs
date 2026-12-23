@@ -1,4 +1,5 @@
 use crate::cache::cache_filter_engine::{value_order, FirestoreCacheFilterEngine};
+use crate::cache::cache_pipeline_engine::is_data;
 use crate::*;
 use futures::stream::BoxStream;
 use futures::stream::StreamExt;
@@ -66,6 +67,27 @@ impl FirestoreCacheQueryEngine {
             && self.query.return_only_fields.is_none()
             && self.query.find_nearest.is_none()
             && self.query.explain_options.is_none()
+            && self.compares_only_data()
+    }
+
+    // A value with no type, such as one that did not serialise, matches nothing here, where
+    // Firestore rejects the query.
+    fn compares_only_data(&self) -> bool {
+        let cursor_values = [&self.query.start_at, &self.query.end_at]
+            .into_iter()
+            .flatten()
+            .flat_map(|cursor| match cursor {
+                FirestoreQueryCursor::BeforeValue(values)
+                | FirestoreQueryCursor::AfterValue(values) => values,
+            });
+        let filter_values = self
+            .query
+            .filter
+            .iter()
+            .flat_map(FirestoreCacheFilterEngine::compared_values);
+        cursor_values
+            .chain(filter_values)
+            .all(|value| value.value.value_type.as_ref().is_some_and(is_data))
     }
 
     pub fn matches_doc(&self, doc: &FirestoreDocument) -> bool {
@@ -166,5 +188,42 @@ impl FirestoreCacheQueryEngine {
             .take(limit)
             .collect();
         Ok(futures::stream::iter(docs.into_iter().map(Ok)).boxed())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn books() -> FirestoreQueryParams {
+        FirestoreQueryParams::new(FirestoreQueryCollection::Single("books".to_string()))
+    }
+
+    #[test]
+    fn a_query_with_a_value_that_did_not_serialise_is_left_to_firestore() {
+        let too_large = i64::MAX as u64 + 1;
+        let less_than = |value: FirestoreValue| {
+            FirestoreQueryFilter::Compare(Some(FirestoreQueryFilterCompare::LessThan(
+                "stock".to_string(),
+                value,
+            )))
+        };
+        let both = FirestoreQueryFilter::Composite(FirestoreQueryFilterComposite::new(
+            vec![less_than(1.into()), less_than(too_large.into())],
+            FirestoreQueryFilterCompositeOperator::And,
+        ));
+        let answered = |params: FirestoreQueryParams| {
+            FirestoreCacheQueryEngine::new(&params).params_supported()
+        };
+
+        assert!(answered(books().with_filter(less_than(i64::MAX.into()))));
+        assert!(!answered(books().with_filter(less_than(too_large.into()))));
+        assert!(!answered(books().with_filter(both)));
+        assert!(!answered(books().with_start_at(
+            FirestoreQueryCursor::BeforeValue(vec![too_large.into()])
+        )));
+        assert!(!answered(books().with_end_at(
+            FirestoreQueryCursor::AfterValue(vec![too_large.into()])
+        )));
     }
 }

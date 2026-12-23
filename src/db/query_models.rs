@@ -2,6 +2,7 @@
 // that might not implement Eq, or their Eq implementation might change.
 #![allow(clippy::derive_partial_eq_without_eq)]
 
+use super::int32_request_field;
 use crate::errors::FirestoreError;
 use crate::{FirestoreCollectionId, FirestoreRequestOptions, FirestoreValue, FirestoreVector};
 use gcloud_sdk::google::firestore::v1::*;
@@ -123,8 +124,15 @@ impl TryFrom<FirestoreQueryParams> for StructuredQuery {
             }),
             start_at: params.start_at.map(|start_at| start_at.into()),
             end_at: params.end_at.map(|end_at| end_at.into()),
-            limit: params.limit.map(|x| x as i32),
-            offset: params.offset.map(|x| x as i32).unwrap_or(0),
+            limit: params
+                .limit
+                .map(|limit| int32_request_field("limit", limit))
+                .transpose()?,
+            offset: params
+                .offset
+                .map(|offset| int32_request_field("offset", offset))
+                .transpose()?
+                .unwrap_or(0),
             order_by: params
                 .order_by
                 .map(|po| po.into_iter().map(|fo| fo.into()).collect())
@@ -658,6 +666,37 @@ impl TryFrom<FirestoreFindNearestDistanceMeasure>
             }
             FirestoreFindNearestDistanceMeasure::DotProduct => {
                 Ok(structured_query::find_nearest::DistanceMeasure::DotProduct)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn books() -> FirestoreQueryParams {
+        FirestoreQueryParams::new(FirestoreQueryCollection::Single("books".to_string()))
+    }
+
+    #[test]
+    fn a_count_the_request_cannot_hold_is_refused_rather_than_sent_as_another() {
+        let largest = i32::MAX as u32;
+        let too_large = largest + 1;
+
+        let sent =
+            StructuredQuery::try_from(books().with_limit(largest).with_offset(largest)).unwrap();
+
+        assert_eq!((sent.limit, sent.offset), (Some(i32::MAX), i32::MAX));
+        for (params, field) in [
+            (books().with_limit(too_large), "limit"),
+            (books().with_offset(too_large), "offset"),
+        ] {
+            match StructuredQuery::try_from(params) {
+                Err(FirestoreError::InvalidParametersError(error)) => {
+                    assert_eq!(error.public.field, field)
+                }
+                other => panic!("{field}: {other:?}"),
             }
         }
     }

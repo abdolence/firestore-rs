@@ -36,8 +36,9 @@ pub use serializer::firestore_document_from_serializable;
 
 /// Converts any [`serde::Serialize`] value into a [`FirestoreValue`].
 ///
-/// Serialization failure - which a well-behaved `Serialize` impl should never trigger - falls
-/// back to an empty value rather than panicking, since `From` has no way to return a `Result`.
+/// Serialization failure - such as an unsigned integer above `i64::MAX`, which a Firestore
+/// integer cannot hold - falls back to an empty value rather than panicking, since `From` has no
+/// way to return a `Result`. Firestore rejects a request that carries an empty value.
 /// Prefer [`firestore_document_from_serializable`] for a top level struct, so a real failure
 /// surfaces as an error instead of a silently empty document field.
 ///

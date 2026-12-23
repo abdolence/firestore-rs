@@ -120,11 +120,12 @@ impl serde::Serializer for FirestoreValueSerializer {
     }
 
     fn serialize_u64(self, v: u64) -> Result<Self::Ok, Self::Error> {
-        Ok(FirestoreValue::from(
-            gcloud_sdk::google::firestore::v1::Value {
-                value_type: Some(value::ValueType::IntegerValue(v as i64)),
-            },
-        ))
+        let integer = i64::try_from(v).map_err(|_| {
+            FirestoreError::SerializeError(FirestoreSerializationError::from_message(format!(
+                "{v} does not fit in a Firestore integer, which is a signed 64-bit one"
+            )))
+        })?;
+        self.serialize_i64(integer)
     }
 
     fn serialize_f32(self, v: f32) -> Result<Self::Ok, Self::Error> {
@@ -620,4 +621,49 @@ where
         name: document_path.as_ref().to_string(),
         ..Default::default()
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LARGEST: u64 = i64::MAX as u64;
+
+    fn serialized<T: Serialize>(value: T) -> Result<FirestoreValue, FirestoreError> {
+        value.serialize(FirestoreValueSerializer::new())
+    }
+
+    #[test]
+    fn the_largest_signed_integer_is_the_largest_unsigned_one_stored() {
+        assert_eq!(
+            serialized(LARGEST).unwrap().value.value_type,
+            Some(value::ValueType::IntegerValue(i64::MAX))
+        );
+    }
+
+    #[test]
+    fn an_unsigned_integer_a_firestore_integer_cannot_hold_is_refused() {
+        #[derive(Serialize)]
+        struct Counter {
+            count: u64,
+        }
+        let too_large = LARGEST + 1;
+
+        let refused = [
+            serialized(too_large),
+            serialized(vec![too_large]),
+            serialized(Counter { count: too_large }),
+            serialized(HashMap::from([(too_large, "key")])),
+        ];
+
+        for result in refused {
+            assert!(
+                matches!(result, Err(FirestoreError::SerializeError(_))),
+                "{result:?}"
+            );
+        }
+        // `From` cannot fail, and Firestore rejects a value with no type.
+        let converted: FirestoreValue = too_large.into();
+        assert_eq!(converted.value.value_type, None);
+    }
 }

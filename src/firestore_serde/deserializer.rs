@@ -41,12 +41,16 @@ impl<'de> Deserialize<'de> for FirestoreValue {
             }
 
             #[inline]
-            fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E> {
-                Ok(FirestoreValue::from(
-                    gcloud_sdk::google::firestore::v1::Value {
-                        value_type: Some(value::ValueType::IntegerValue(value as i64)),
-                    },
-                ))
+            fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                let integer = i64::try_from(value).map_err(|_| {
+                    E::custom(format!(
+                        "{value} does not fit in a Firestore integer, which is a signed 64-bit one"
+                    ))
+                })?;
+                self.visit_i64(integer)
             }
 
             #[inline]
@@ -786,4 +790,20 @@ where
         }
         _ => err,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_value_read_from_another_format_refuses_an_integer_above_the_firestore_maximum() {
+        let largest = serde_json::from_str::<FirestoreValue>("9223372036854775807").unwrap();
+
+        assert_eq!(
+            largest.value.value_type,
+            Some(value::ValueType::IntegerValue(i64::MAX))
+        );
+        assert!(serde_json::from_str::<FirestoreValue>("9223372036854775808").is_err());
+    }
 }

@@ -158,8 +158,9 @@ impl FirestoreSqlTranslator<'_> {
 
         self.define_variables(scope.depth(), pipeline);
         let field = field_path_segment(&name);
-        // Its columns are read from the field of exactly this name. A name Firestore accepts
-        // unquoted as an output is added as written.
+        // The columns are read from the field of exactly this name, so a name Firestore refuses
+        // as a path is added quoted. One it accepts is added as written, even where its dot or
+        // backticks make it the path of another field, which the join then finds nothing in.
         let added = if alias_path(&name) == name {
             name.clone()
         } else {

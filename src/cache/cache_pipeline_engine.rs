@@ -682,8 +682,9 @@ impl<'a> CachedOperand<'a> {
     }
 }
 
-/// Whether `value` is data, rather than an expression a constant could smuggle in.
-fn is_data(value: &ValueType) -> bool {
+/// Whether `value` is data, rather than an expression a constant could smuggle in, or a value
+/// with no type at any depth.
+pub fn is_data(value: &ValueType) -> bool {
     let is_data_value = |value: &Value| value.value_type.as_ref().is_some_and(is_data);
     match value {
         ValueType::ArrayValue(array) => array.values.iter().all(is_data_value),

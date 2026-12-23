@@ -62,6 +62,10 @@ sets one is answered by Firestore under `read_through_cache`, and fails with
 `CacheIncompleteCollection` under `read_cached_only`. A `get` or batch get with `.fields(..)`
 follows the same rule, and fails with `CacheFieldMaskUnsupported` under `read_cached_only`.
 
+A `None`, or an unsigned integer above `i64::MAX`, in a filter or a cursor becomes a value with no
+type, which Firestore rejects. A query that holds one follows that rule too. To match null fields,
+use `is_null`.
+
 A query answered from the cache is eventually consistent, see
 [How the cache is updated](./updates.md).
 
