@@ -330,8 +330,9 @@ pub(super) fn field_path(parts: &[Ident]) -> String {
 
 // The field path that the name of an `AS`, or a column of an `INSERT`, is sent as. Firestore
 // reads an output name as a field path, so a dot in it nests, and it refuses a segment that is
-// neither a simple identifier nor between backticks. Only such a segment is quoted: a name that
-// is a path already is sent as written.
+// neither a simple identifier nor between backticks. Only such a segment is quoted. A quoted
+// one is sent as written rather than decoded and quoted again, because Firestore reads `\n`
+// between backticks as a newline, which decoding it as an escaped `n` would lose.
 pub(super) fn alias_path(name: &str) -> String {
     let mut segments = Vec::new();
     let mut rest = name;

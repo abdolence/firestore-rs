@@ -1383,6 +1383,7 @@ fn an_alias_is_sent_as_the_field_path_firestore_accepts() {
         ("shelf.pages", "shelf.pages"),
         ("`my-field`", "`my-field`"),
         ("`my.shelf`.pages", "`my.shelf`.pages"),
+        ("`line\\nbreak`", "`line\\nbreak`"),
         ("plain-hyphen", "`plain-hyphen`"),
         ("shelf.my-pages", "shelf.`my-pages`"),
         ("`my.shelf`.my-pages", "`my.shelf`.`my-pages`"),
