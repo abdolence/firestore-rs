@@ -53,9 +53,9 @@ jobs:
       - name: 'Building the book'
         run: cd docs && mdbook build
       - name: 'Checking the minimum supported Rust version'
-        uses: dtolnay/rust-toolchain@1.91.0
+        uses: dtolnay/rust-toolchain@1.93.0
       - name: 'Building on the minimum supported Rust version'
-        run: cargo +1.91.0 check --lib --features "admin,caching-memory,caching-persistent,sql,codegen,json-conversion"
+        run: cargo +1.93.0 check --lib --features "admin,caching-memory,caching-persistent,sql,codegen,json-conversion"
       - name: 'Run the test without a crypto provider'
         run: cargo test --no-default-features --features tls-webpki-roots --test crypto_provider_missing
       - name: 'Run the codegen tests'
