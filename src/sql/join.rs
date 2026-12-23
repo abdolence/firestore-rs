@@ -1,6 +1,6 @@
 use super::query::table_start;
 use super::scope::{FirestoreSqlPlace, FirestoreSqlRelation, FirestoreSqlScope};
-use super::translator::{expr_start, FirestoreSqlTranslator};
+use super::translator::{alias_path, expr_start, FirestoreSqlTranslator};
 use crate::errors::{FirestoreError, FirestoreSqlLocation};
 use crate::field_path_segment;
 use crate::pipeline_expr_builder::FirestorePipelineExprBuilder;
@@ -157,10 +157,18 @@ impl FirestoreSqlTranslator<'_> {
         }
 
         self.define_variables(scope.depth(), pipeline);
-        let element = FirestoreExpr::field(field_path_segment(&name));
+        let field = field_path_segment(&name);
+        // Its columns are read from the field of exactly this name. A name Firestore accepts
+        // unquoted as an output is added as written.
+        let added = if alias_path(&name) == name {
+            name.clone()
+        } else {
+            field.to_string()
+        };
+        let element = FirestoreExpr::field(field);
         let mut stages = vec![FirestorePipelineStage::AddFields(
             FirestoreAddFieldsStage::new(vec![
-                FirestoreExpr::ArraySubquery(matches).alias(name.clone())
+                FirestoreExpr::ArraySubquery(matches).alias(added.clone())
             ]),
         )];
         if join.kind == FirestoreSqlJoinKind::Left {
@@ -171,7 +179,7 @@ impl FirestoreSqlTranslator<'_> {
             stages.push(FirestorePipelineStage::AddFields(
                 FirestoreAddFieldsStage::new(vec![FirestorePipelineExprBuilder
                     .conditional(unmatched, null_element, element.clone())
-                    .alias(name)]),
+                    .alias(added)]),
             ));
         }
         stages.push(FirestorePipelineStage::Unnest(FirestoreUnnestStage::new(
@@ -226,10 +234,10 @@ impl FirestoreSqlTranslator<'_> {
         let index_field = with_offset.then(|| {
             with_offset_alias
                 .as_ref()
-                .map_or_else(|| "offset".to_string(), |alias| alias.value.clone())
+                .map_or_else(|| "offset".to_string(), |alias| alias_path(&alias.value))
         });
         pipeline.stages.push(FirestorePipelineStage::Unnest(
-            FirestoreUnnestStage::new(array.alias(name.clone())).opt_index_field(index_field),
+            FirestoreUnnestStage::new(array.alias(alias_path(&name))).opt_index_field(index_field),
         ));
         scope.join_elements(FirestoreSqlRelation {
             name: Some(name),

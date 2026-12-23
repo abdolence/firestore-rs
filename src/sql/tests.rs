@@ -1377,6 +1377,145 @@ fn aggregation_set_operations_and_search_outside_their_forms_are_refused_by_name
 }
 
 #[test]
+fn an_alias_is_sent_as_the_field_path_firestore_accepts() {
+    let aliases = [
+        ("writer", "writer"),
+        ("shelf.pages", "shelf.pages"),
+        ("`my-field`", "`my-field`"),
+        ("`my.shelf`.pages", "`my.shelf`.pages"),
+        ("plain-hyphen", "`plain-hyphen`"),
+        ("shelf.my-pages", "shelf.`my-pages`"),
+        ("`my.shelf`.my-pages", "`my.shelf`.`my-pages`"),
+        ("título", "`título`"),
+        ("a`b", "`a\\`b`"),
+        ("back\\slash", "`back\\\\slash`"),
+        ("`open.a-b", "`\\`open`.`a-b`"),
+    ];
+
+    for (alias, path) in aliases {
+        let sql = format!(
+            "SELECT pages AS {} FROM books",
+            FirestoreSqlFieldName::from(alias)
+        );
+        let expected = fluent()
+            .from("books")
+            .fields(|e| [e.field("pages").alias(path)])
+            .into_pipeline();
+
+        assert_eq!(translated(&sql), expected, "{sql}");
+    }
+}
+
+#[test]
+fn later_clauses_read_a_quoted_alias_by_the_path_it_is_output_under() {
+    let grouped = "SELECT genre AS `g-x`, COUNT(*) AS `book-count` FROM books \
+                   GROUP BY `g-x` HAVING `book-count` > 1 ORDER BY `book-count` DESC";
+    let distinct = "SELECT DISTINCT genre AS `g-x` FROM books ORDER BY `g-x`";
+
+    assert_eq!(
+        translated(grouped),
+        fluent()
+            .from("books")
+            .aggregate_grouped(
+                |e| [e.field("genre").alias("`g-x`")],
+                |e| [e.count_all().alias("`book-count`")],
+            )
+            .filter(|q| q.field("`book-count`").greater_than(1))
+            .sort(|e| [e.field("`book-count`").desc()])
+            .fields(|e| {
+                [
+                    e.field("`g-x`").alias("`g-x`"),
+                    e.field("`book-count`").alias("`book-count`"),
+                ]
+            })
+            .into_pipeline()
+    );
+    assert_eq!(
+        translated(distinct),
+        fluent()
+            .from("books")
+            .distinct(|e| [e.field("genre").alias("`g-x`")])
+            .sort(|e| [e.field("`g-x`").asc()])
+            .fields(|e| [e.field("`g-x`").alias("`g-x`")])
+            .into_pipeline()
+    );
+}
+
+#[test]
+fn a_quoted_alias_of_an_unnest_or_a_search_score_is_the_name_it_is_read_by() {
+    let unnest = "SELECT `t-x`, `p-x` FROM books, UNNEST(tags) AS `t-x` WITH OFFSET AS `p-x`";
+    let search = "SELECT score() AS `s-x` FROM restaurants WHERE document_matches('waffles') \
+                  ORDER BY score() DESC";
+
+    assert_eq!(
+        translated(unnest),
+        fluent()
+            .from("books")
+            .unnest_with_index_field(|e| e.field("tags").alias("`t-x`"), "`p-x`")
+            .fields(|e| [e.field("`t-x`"), e.field("`p-x`")])
+            .into_pipeline()
+    );
+    assert_eq!(
+        translated(search),
+        fluent()
+            .from("restaurants")
+            .search(|s| { s.text(|_| "waffles").sort_by_score().score_field("`s-x`") })
+            .fields(|e| [e.field("`s-x`").alias("`s-x`")])
+            .into_pipeline()
+    );
+}
+
+#[test]
+fn a_joined_table_is_added_under_the_field_its_columns_are_read_from() {
+    let added_under = |sql: &str| {
+        let pipeline = translate(
+            sql,
+            &FirestoreSqlParameters::new(),
+            &FirestoreSqlOptions::new().allow_subqueries(),
+        )
+        .unwrap();
+        pipeline.stages.into_iter().find_map(|stage| match stage {
+            FirestorePipelineStage::AddFields(stage) => stage.fields[0].alias.clone(),
+            _ => None,
+        })
+    };
+    let join = |alias: &str| {
+        format!("SELECT b.title FROM books AS b JOIN reviews AS {alias} ON {alias}.book = b.title")
+    };
+
+    assert_eq!(added_under(&join("`r-x`")).as_deref(), Some("`r-x`"));
+    assert_eq!(added_under(&join("`r.x-y`")).as_deref(), Some("`r.x-y`"));
+}
+
+#[test]
+fn an_insert_column_is_sent_as_the_field_path_firestore_accepts() {
+    let renamed =
+        translated_write("INSERT INTO copies (`a-b`, total) SELECT title, pages FROM books");
+    let unchanged = translated_write("INSERT INTO copies (`a-b`) SELECT `a-b` FROM books");
+
+    assert_eq!(
+        renamed.pipeline,
+        fluent()
+            .from("books")
+            .fields(|e| [e.field("title"), e.field("pages")])
+            .fields(|e| {
+                [
+                    e.field("title").alias("`a-b`"),
+                    e.field("pages").alias("total"),
+                ]
+            })
+            .into_pipeline()
+    );
+    assert_eq!(
+        unchanged.pipeline,
+        fluent()
+            .from("books")
+            .fields(|e| [e.field("`a-b`")])
+            .into_pipeline()
+    );
+}
+
+#[test]
 fn group_by_and_having_refer_to_select_aliases() {
     let sql = "SELECT LOWER(genre) AS kind, COUNT(*) AS n FROM books \
                GROUP BY kind HAVING n > 1";

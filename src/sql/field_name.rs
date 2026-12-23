@@ -12,7 +12,8 @@ use std::fmt::{self, Display, Formatter};
 /// Placed in the text of a statement, the output is read by the translator as a field of exactly
 /// that name, whatever characters the name holds. A name taken from a document, such as one
 /// offered for completion, can therefore be spliced into SQL as it is. A name is one segment of a
-/// field path, so a `.` in it is part of the name.
+/// field path, so a `.` in it is part of the name. The name after an `AS` is the exception:
+/// Firestore reads it as a field path, so a `.` there separates a map from the field inside it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FirestoreSqlFieldName<'a>(&'a str);
 
