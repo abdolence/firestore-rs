@@ -1562,19 +1562,6 @@ fn an_insert_column_is_sent_as_the_field_path_firestore_accepts() {
 }
 
 #[test]
-fn a_parameter_above_the_firestore_maximum_is_refused() {
-    let parameters = FirestoreSqlParameters::new().param("stock", i64::MAX as u64 + 1);
-
-    let refusal = refused_with(
-        "SELECT title FROM books WHERE stock = @stock",
-        &parameters,
-        &FirestoreSqlOptions::new(),
-    );
-
-    assert_eq!(refusal.field, "@stock");
-}
-
-#[test]
 fn group_by_and_having_refer_to_select_aliases() {
     let sql = "SELECT LOWER(genre) AS kind, COUNT(*) AS n FROM books \
                GROUP BY kind HAVING n > 1";

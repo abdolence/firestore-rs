@@ -36,9 +36,8 @@ pub use serializer::firestore_document_from_serializable;
 
 /// Converts any [`serde::Serialize`] value into a [`FirestoreValue`].
 ///
-/// Serialization failure - such as an unsigned integer above `i64::MAX`, which a Firestore
-/// integer cannot hold - falls back to an empty value rather than panicking, since `From` has no
-/// way to return a `Result`. Firestore rejects a request that carries an empty value.
+/// Serialization failure - which a well-behaved `Serialize` impl should never trigger - falls
+/// back to an empty value rather than panicking, since `From` has no way to return a `Result`.
 /// Prefer [`firestore_document_from_serializable`] for a top level struct, so a real failure
 /// surfaces as an error instead of a silently empty document field.
 ///
@@ -58,5 +57,31 @@ where
         value
             .serialize(serializer)
             .unwrap_or_else(|_err| FirestoreValue::from(Value { value_type: None }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gcloud_sdk::google::firestore::v1::value::ValueType;
+
+    // Documents already stored this way have to keep reading back, so the stored form is pinned
+    // together with the value.
+    #[test]
+    fn an_unsigned_integer_above_the_signed_maximum_is_stored_negative_and_reads_back_equal() {
+        #[derive(serde::Serialize, serde::Deserialize)]
+        struct Hashed {
+            hash: u64,
+        }
+
+        let document =
+            firestore_document_from_serializable("", &Hashed { hash: u64::MAX }).unwrap();
+        let read: Hashed = firestore_document_to_serializable(&document).unwrap();
+
+        assert_eq!(
+            document.fields["hash"].value_type,
+            Some(ValueType::IntegerValue(-1))
+        );
+        assert_eq!(read.hash, u64::MAX);
     }
 }
