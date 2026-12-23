@@ -4,8 +4,8 @@ version = "0.69.0"
 authors = ["Abdulla Abdurakhmanov <me@abdolence.dev>"]
 edition = "2021"
 # Minimum supported Rust version, taken as the maximum across all features so that enabling a
-# feature can never raise it. gcloud-sdk 0.34 requires 1.91, the MSRV of google-cloud-auth.
-rust-version = "1.91"
+# feature can never raise it. gcloud-sdk 0.34 requires 1.93, the MSRV of google-cloud-auth.
+rust-version = "1.93"
 license = "Apache-2.0"
 description = "Library provides a simple API for Google Firestore, including Enterprise edition pipelines and SQL, with its own Serde serializer, based on efficient gRPC API"
 homepage = "https://firestore-rust.abdolence.dev"
