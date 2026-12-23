@@ -43,30 +43,6 @@ impl<'a> FirestoreCacheFilterEngine<'a> {
         }
     }
 
-    /// The values the filter compares fields with.
-    pub fn compared_values(filter: &FirestoreQueryFilter) -> Vec<&FirestoreValue> {
-        match filter {
-            FirestoreQueryFilter::Composite(composite) => composite
-                .for_all_filters
-                .iter()
-                .flat_map(Self::compared_values)
-                .collect(),
-            FirestoreQueryFilter::Compare(Some(
-                FirestoreQueryFilterCompare::Equal(_, value)
-                | FirestoreQueryFilterCompare::NotEqual(_, value)
-                | FirestoreQueryFilterCompare::LessThan(_, value)
-                | FirestoreQueryFilterCompare::LessThanOrEqual(_, value)
-                | FirestoreQueryFilterCompare::GreaterThan(_, value)
-                | FirestoreQueryFilterCompare::GreaterThanOrEqual(_, value)
-                | FirestoreQueryFilterCompare::In(_, value)
-                | FirestoreQueryFilterCompare::NotIn(_, value)
-                | FirestoreQueryFilterCompare::ArrayContains(_, value)
-                | FirestoreQueryFilterCompare::ArrayContainsAny(_, value),
-            )) => vec![value],
-            FirestoreQueryFilter::Unary(_) | FirestoreQueryFilter::Compare(None) => Vec::new(),
-        }
-    }
-
     pub fn matches_doc_filter(doc: &FirestoreDocument, filter: &FirestoreQueryFilter) -> bool {
         match filter {
             FirestoreQueryFilter::Composite(composite_filter) => match composite_filter.operator {

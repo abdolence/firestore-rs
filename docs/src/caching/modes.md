@@ -55,16 +55,17 @@ returns the documents Firestore returns, in the order Firestore returns them:
   ignored, and a `not-in` list that holds a null returns no documents. NaN equals nothing, itself
   included, and is in no range; `!=` and `not-in` match it. Use `is_null` to find null fields:
   `is_null` does not match a document without the field, and `is_not_nan` does not match a
-  document where the field is null or absent.
+  document where the field is null or absent;
+- **a value with no type**, which is what an unsigned integer above `i64::MAX` becomes, makes
+  Firestore reject the query. The cache matches nothing with it in a filter condition, but compares
+  it as equal to every value in a cursor, so a cursor of that value alone keeps every document as
+  `start_at(BeforeValue)` or `end_at(AfterValue)`, and none as `start_at(AfterValue)` or
+  `end_at(BeforeValue)`.
 
 The engine applies none of `find_nearest`, `return_only_fields` and `explain_options`. A query that
 sets one is answered by Firestore under `read_through_cache`, and fails with
 `CacheIncompleteCollection` under `read_cached_only`. A `get` or batch get with `.fields(..)`
 follows the same rule, and fails with `CacheFieldMaskUnsupported` under `read_cached_only`.
-
-A `None`, or an unsigned integer above `i64::MAX`, in a filter or a cursor becomes a value with no
-type, which Firestore rejects. A query that holds one follows that rule too. To match null fields,
-use `is_null`.
 
 A query answered from the cache is eventually consistent, see
 [How the cache is updated](./updates.md).
