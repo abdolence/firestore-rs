@@ -27,7 +27,7 @@ With `default-features = false`, either enable the feature next to your TLS feat
 
 ```toml
 [dependencies]
-firestore = { version = "0.69", default-features = false, features = ["tls-webpki-roots", "auth-default-crypto"] }
+firestore = { version = "0.70", default-features = false, features = ["tls-webpki-roots", "auth-default-crypto"] }
 ```
 
 or install a rustls `CryptoProvider` before creating a client.
