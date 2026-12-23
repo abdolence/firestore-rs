@@ -432,6 +432,24 @@ fn a_parameter_whose_value_the_translation_reads_has_no_placeholder() {
 }
 
 #[test]
+fn ordering_or_grouping_by_a_parameter_is_refused_with_placeholders() {
+    let parameters = FirestoreSqlParameters::new().param("a", "title");
+    let refusals = [
+        ("SELECT COUNT(*) AS n FROM books GROUP BY @a", "GROUP BY"),
+        ("SELECT title FROM books ORDER BY @a", "ORDER BY"),
+    ];
+
+    for (sql, clause) in refusals {
+        match translated_with_placeholders(sql, &parameters) {
+            Err(FirestoreError::InvalidParametersError(error)) => {
+                assert_eq!(error.public.field, clause, "{sql}")
+            }
+            other => panic!("{sql}: {other:?}"),
+        }
+    }
+}
+
+#[test]
 fn parameters_must_match_their_bindings_both_ways() {
     let options = FirestoreSqlOptions::new();
     let mismatched = [

@@ -66,7 +66,7 @@ impl FirestoreSqlParameters {
 impl FirestoreExpr {
     // The parameter this expression stands for, when the statement is translated with
     // `placeholders` in place of the values.
-    pub(super) fn sql_placeholder(&self) -> Option<&str> {
+    fn sql_placeholder(&self) -> Option<&str> {
         match self {
             Self::Variable(name) if name.starts_with(['@', '?']) => Some(name),
             _ => None,

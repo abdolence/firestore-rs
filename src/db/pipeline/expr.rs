@@ -79,7 +79,7 @@ pub struct FirestorePipelineOrdering {
 /// [`FirestoreExpr`] and [`FirestoreBoolExpr`], such as
 /// [`average`](FirestoreExpr::average), or with [`raw`](Self::raw).
 #[derive(Debug, Clone, PartialEq)]
-pub struct FirestoreAggregate(pub(crate) FirestoreFunction);
+pub struct FirestoreAggregate(FirestoreFunction);
 
 /// An accumulator with the field name its result is output under, which `aggregate` requires
 /// for every accumulator.
