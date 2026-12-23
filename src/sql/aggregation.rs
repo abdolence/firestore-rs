@@ -223,9 +223,10 @@ impl FirestoreSqlTranslator<'_> {
             for expr in exprs {
                 let aliased = match expr {
                     Expr::Identifier(ident) if !is_parameter(ident) => {
+                        let named = alias_path(&ident.value);
                         items.iter().find_map(|item| match item {
                             SelectItem::ExprWithAlias { expr, alias }
-                                if alias.value == ident.value =>
+                                if alias_path(&alias.value) == named =>
                             {
                                 Some(expr)
                             }

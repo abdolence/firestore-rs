@@ -1442,6 +1442,51 @@ fn later_clauses_read_a_quoted_alias_by_the_path_it_is_output_under() {
 }
 
 #[test]
+fn group_by_and_having_read_the_same_alias_when_it_is_spelled_two_ways() {
+    let sql = "SELECT UPPER(`g-x`) AS ```g-x```, COUNT(*) AS n FROM books \
+               GROUP BY `g-x` HAVING `g-x` = 'Fantasy'";
+
+    assert_eq!(
+        translated(sql),
+        fluent()
+            .from("books")
+            .aggregate_grouped(
+                |e| [e.field("`g-x`").to_upper().alias("`g-x`")],
+                |e| [e.count_all().alias("n")],
+            )
+            .filter(|q| q.field("`g-x`").eq("Fantasy"))
+            .fields(|e| [e.field("`g-x`").alias("`g-x`"), e.field("n").alias("n")])
+            .into_pipeline()
+    );
+}
+
+#[test]
+fn order_by_a_quoted_column_of_a_joined_table_sorts_by_that_table_s_column() {
+    let sql = "SELECT b.title, r.`s-t` FROM books AS b JOIN reviews AS r ON r.book = b.title \
+               ORDER BY `s-t`";
+
+    let reviews = FirestorePipelineExprBuilder.array_subquery(|p| {
+        p.from("reviews")
+            .filter(|q| q.field("book").eq(q.variable("b_title")))
+    });
+    let expected = fluent()
+        .from("books")
+        .define_variables(|e| [e.field("title").alias("b_title")])
+        .add_fields(|_| [reviews.alias("r")])
+        .unnest(|e| e.field("r"))
+        .sort(|e| [e.field("r.`s-t`").asc()])
+        .fields(|e| {
+            [
+                FirestoreSelection::new(e.field("title")),
+                e.field("r.`s-t`").alias("`s-t`"),
+            ]
+        })
+        .into_pipeline();
+
+    assert_eq!(translated_allowing_subqueries(sql), expected);
+}
+
+#[test]
 fn a_quoted_alias_of_an_unnest_or_a_search_score_is_the_name_it_is_read_by() {
     let unnest = "SELECT `t-x`, `p-x` FROM books, UNNEST(tags) AS `t-x` WITH OFFSET AS `p-x`";
     let search = "SELECT score() AS `s-x` FROM restaurants WHERE document_matches('waffles') \
