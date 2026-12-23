@@ -91,7 +91,7 @@ impl FirestoreExpr {
         Err(FirestoreError::invalid_sql(
             parameter,
             format!(
-                "{construct} reads the value of {parameter} when the statement is translated, so {parameter} cannot stay a placeholder: write the value in the text"
+                "{construct} reads the value of {parameter} when the statement is translated: write the value in the text"
             ),
             location,
         ))

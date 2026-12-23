@@ -157,10 +157,11 @@ impl FirestoreSqlStatement {
     /// - a document name, as in `__name__ = @id`;
     /// - a subscript without a position function, as in `x[@key]`: `x[OFFSET(@n)]` keeps `@n`;
     /// - an argument or the distance of a search, as in `document_matches(@query)` or
-    ///   `geo_distance(..) <= @m`;
-    /// - two `?`s where two expressions must match, as in `GROUP BY stock / ?` after
-    ///   `SELECT stock / ? AS bucket`, or in a `SELECT DISTINCT` ordered by such an expression.
-    ///   `?1` and `?2` differ, so the `field` is then `GROUP BY`; the alias or `@name` works.
+    ///   `geo_distance(..) <= @m`.
+    ///
+    /// Two `?`s are two placeholders, so an expression that repeats one no longer matches itself:
+    /// `SELECT stock / ? AS bucket .. GROUP BY stock / ?` fails with the `field` `GROUP BY`, and so
+    /// does a `SELECT DISTINCT` ordered by such an expression. The alias or `@name` works in both.
     pub fn translate_with_placeholders(
         documents_path: &str,
         sql: &str,
