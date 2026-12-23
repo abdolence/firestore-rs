@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b0d87755.js";
+            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -1708,6 +1708,13 @@ struct MyGeneratedStructure {
 let generated_id: Option&lt;String&gt; = created.id;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
+<h2 id="unsigned-integers"><a class="header" href="#unsigned-integers">Unsigned integers</a></h2>
+<p>A Firestore integer is a signed 64-bit one. A <code>u64</code> or <code>usize</code> above <code>i64::MAX</code>, such as a 64-bit
+hash, is stored as a negative integer and reads back into the same type as the same value. An
+equality filter matches it, since a filter value is converted the same way.</p>
+<p>Firestore compares, sorts and adds up such a value as the negative number, so <code>&lt;</code>, <code>&gt;</code>, <code>order_by</code>
+and sums give wrong results for it. A value that is compared belongs in an <code>i64</code>, or in a string
+padded with zeros to a fixed width.</p>
 <h2 id="updating-a-document"><a class="header" href="#updating-a-document">Updating a document</a></h2>
 <p><code>update()</code> writes the object to the document with the given ID, and creates the document when it
 does not exist. Without <code>.fields(..)</code> the object replaces the whole document, and the fields it
@@ -3699,6 +3706,11 @@ documents. A bare ID is a document of the <code>FROM</code> collection, and a pa
 </tbody>
 </table>
 </div>
+<p>An <code>AS</code> name is a field path, as Firestore reads it: <code>AS `shelf.pages`</code> puts <code>pages</code> inside a
+<code>shelf</code> map of the row. A part of the path that is not a plain identifier is quoted by the
+translator, so <code>AS `shelf.my-pages`</code> puts <code>my-pages</code> inside <code>shelf</code>, and the pipeline holds
+<code>shelf.`my-pages` </code>. Firestore refuses a dotted alias in a query that groups or aggregates, in
+<code>SELECT DISTINCT</code>, and as an <code>UNNEST</code> or <code>WITH OFFSET</code> name.</p>
 <p>SQL names that differ from the pipeline function are renamed: <code>LOWER</code> to <code>to_lower</code>, <code>UPPER</code> to
 <code>to_upper</code>, <code>POWER</code> to <code>pow</code>, <code>IFNULL</code> to <code>if_null</code>, <code>REGEXP_CONTAINS</code> to <code>regex_contains</code>,
 <code>AVG</code> to <code>average</code>, <code>MIN</code> to <code>minimum</code>, <code>MAX</code> to <code>maximum</code>, <code>COUNTIF</code> to <code>count_if</code>.
@@ -4010,7 +4022,8 @@ name exists;</li>
 <li>a <code>__name__</code> column gives the document’s name. In <code>VALUES</code> a bare ID resolves against the target
 collection and a path outside it is refused; the rows of a <code>SELECT</code> keep the name of the document
 they were read from. A row without <code>__name__</code> gets an ID from Firestore. A column list over a
-<code>SELECT</code> renames its columns by position, and is refused over <code>*</code>;</li>
+<code>SELECT</code> renames its columns by position, and is refused over <code>*</code>. Each of its names is a field
+path, so <code>`a.b`</code> writes <code>b</code> inside an <code>a</code> map, where <code>VALUES</code> writes one field named <code>a.b</code>;</li>
 <li><code>UPDATE</code> and <code>DELETE</code> require a <code>WHERE</code>, as in BigQuery, and <code>WHERE TRUE</code> selects every
 document. The target is one collection. <code>UPDATE .. SET __name__</code> is refused. An <code>UPDATE</code> writes
 the documents that exist and selects, and creates none;</li>

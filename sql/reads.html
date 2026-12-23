@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0d87755.js";
+            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -248,6 +248,11 @@ documents. A bare ID is a document of the <code>FROM</code> collection, and a pa
 </tbody>
 </table>
 </div>
+<p>An <code>AS</code> name is a field path, as Firestore reads it: <code>AS `shelf.pages`</code> puts <code>pages</code> inside a
+<code>shelf</code> map of the row. A part of the path that is not a plain identifier is quoted by the
+translator, so <code>AS `shelf.my-pages`</code> puts <code>my-pages</code> inside <code>shelf</code>, and the pipeline holds
+<code>shelf.`my-pages` </code>. Firestore refuses a dotted alias in a query that groups or aggregates, in
+<code>SELECT DISTINCT</code>, and as an <code>UNNEST</code> or <code>WITH OFFSET</code> name.</p>
 <p>SQL names that differ from the pipeline function are renamed: <code>LOWER</code> to <code>to_lower</code>, <code>UPPER</code> to
 <code>to_upper</code>, <code>POWER</code> to <code>pow</code>, <code>IFNULL</code> to <code>if_null</code>, <code>REGEXP_CONTAINS</code> to <code>regex_contains</code>,
 <code>AVG</code> to <code>average</code>, <code>MIN</code> to <code>minimum</code>, <code>MAX</code> to <code>maximum</code>, <code>COUNTIF</code> to <code>count_if</code>.

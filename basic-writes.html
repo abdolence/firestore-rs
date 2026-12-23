@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b0d87755.js";
+            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -243,6 +243,13 @@ struct MyGeneratedStructure {
 let generated_id: Option&lt;String&gt; = created.id;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
+<h2 id="unsigned-integers"><a class="header" href="#unsigned-integers">Unsigned integers</a></h2>
+<p>A Firestore integer is a signed 64-bit one. A <code>u64</code> or <code>usize</code> above <code>i64::MAX</code>, such as a 64-bit
+hash, is stored as a negative integer and reads back into the same type as the same value. An
+equality filter matches it, since a filter value is converted the same way.</p>
+<p>Firestore compares, sorts and adds up such a value as the negative number, so <code>&lt;</code>, <code>&gt;</code>, <code>order_by</code>
+and sums give wrong results for it. A value that is compared belongs in an <code>i64</code>, or in a string
+padded with zeros to a fixed width.</p>
 <h2 id="updating-a-document"><a class="header" href="#updating-a-document">Updating a document</a></h2>
 <p><code>update()</code> writes the object to the document with the given ID, and creates the document when it
 does not exist. Without <code>.fields(..)</code> the object replaces the whole document, and the fields it

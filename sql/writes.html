@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-b0d87755.js";
+            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -190,7 +190,8 @@ name exists;</li>
 <li>a <code>__name__</code> column gives the document’s name. In <code>VALUES</code> a bare ID resolves against the target
 collection and a path outside it is refused; the rows of a <code>SELECT</code> keep the name of the document
 they were read from. A row without <code>__name__</code> gets an ID from Firestore. A column list over a
-<code>SELECT</code> renames its columns by position, and is refused over <code>*</code>;</li>
+<code>SELECT</code> renames its columns by position, and is refused over <code>*</code>. Each of its names is a field
+path, so <code>`a.b`</code> writes <code>b</code> inside an <code>a</code> map, where <code>VALUES</code> writes one field named <code>a.b</code>;</li>
 <li><code>UPDATE</code> and <code>DELETE</code> require a <code>WHERE</code>, as in BigQuery, and <code>WHERE TRUE</code> selects every
 document. The target is one collection. <code>UPDATE .. SET __name__</code> is refused. An <code>UPDATE</code> writes
 the documents that exist and selects, and creates none;</li>
