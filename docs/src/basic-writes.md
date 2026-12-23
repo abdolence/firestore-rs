@@ -76,6 +76,16 @@ let generated_id: Option<String> = created.id;
 # }
 ```
 
+## Unsigned integers
+
+A Firestore integer is a signed 64-bit one. A `u64` or `usize` above `i64::MAX`, such as a 64-bit
+hash, is stored as a negative integer and reads back into the same type as the same value. An
+equality filter matches it, since a filter value is converted the same way.
+
+Firestore compares, sorts and adds up such a value as the negative number, so `<`, `>`, `order_by`
+and sums give wrong results for it. A value that is compared belongs in an `i64`, or in a string
+padded with zeros to a fixed width.
+
 ## Updating a document
 
 `update()` writes the object to the document with the given ID, and creates the document when it

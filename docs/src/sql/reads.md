@@ -72,7 +72,8 @@ A name compared with a column, such as the `__name__` of a joined table, is desc
 An `AS` name is a field path, as Firestore reads it: `` AS `shelf.pages` `` puts `pages` inside a
 `shelf` map of the row. A part of the path that is not a plain identifier is quoted by the
 translator, so `` AS `shelf.my-pages` `` puts `my-pages` inside `shelf`, and the pipeline holds
-``shelf.`my-pages` ``.
+``shelf.`my-pages` ``. Firestore refuses a dotted alias in a query that groups or aggregates, in
+`SELECT DISTINCT`, and as an `UNNEST` or `WITH OFFSET` name.
 
 SQL names that differ from the pipeline function are renamed: `LOWER` to `to_lower`, `UPPER` to
 `to_upper`, `POWER` to `pow`, `IFNULL` to `if_null`, `REGEXP_CONTAINS` to `regex_contains`,
