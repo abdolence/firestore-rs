@@ -65,7 +65,7 @@ impl FirestoreVector {
 /// The components of a map that is a vector, borrowed from the map.
 ///
 /// The one place the crate decides whether a map is a vector, so that reading one, ranking one
-/// in the cache, typing one in codegen and writing one as JSON cannot disagree.
+/// in the cache and writing one as JSON cannot disagree.
 #[derive(Clone, Copy)]
 pub(crate) struct VectorComponents<'a>(&'a [Value]);
 

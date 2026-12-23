@@ -284,6 +284,171 @@ fn parameters_bind_by_name_and_by_position_in_text_order() {
     );
 }
 
+fn translated_with_placeholders(
+    sql: &str,
+    parameters: &FirestoreSqlParameters,
+) -> FirestoreResult<FirestoreSqlStatement> {
+    FirestoreSqlStatement::translate_with_placeholders(
+        DOCUMENTS,
+        sql,
+        parameters,
+        &FirestoreSqlOptions::new(),
+    )
+}
+
+#[test]
+fn placeholders_name_parameters_and_number_positions_in_text_order() {
+    let named = translated_with_placeholders(
+        "SELECT title FROM books WHERE genre = @genre",
+        &FirestoreSqlParameters::new().param("genre", "Dystopian"),
+    );
+    // The `?` of the projection comes first in the text, though the filter translates first.
+    let positional = translated_with_placeholders(
+        "SELECT tags[OFFSET(?)] AS tag FROM books WHERE stock > ?",
+        &FirestoreSqlParameters::new().params([0, 5]),
+    );
+
+    assert_eq!(
+        named.unwrap(),
+        FirestoreSqlStatement::Query(
+            fluent()
+                .from("books")
+                .filter(|q| q.field("genre").equal(q.values().variable("@genre")))
+                .fields(|e| [e.field("title")])
+                .into_pipeline()
+        )
+    );
+    assert_eq!(
+        positional.unwrap(),
+        FirestoreSqlStatement::Query(
+            fluent()
+                .from("books")
+                .filter(|q| q.field("stock").greater_than(q.values().variable("?2")))
+                .fields(|e| [e.field("tags").array_get(e.variable("?1")).alias("tag")])
+                .into_pipeline()
+        )
+    );
+}
+
+#[test]
+fn an_explained_select_keeps_its_placeholders() {
+    let parameters = FirestoreSqlParameters::new().param("genre", "Dystopian");
+
+    let explained = translated_with_placeholders(
+        "EXPLAIN SELECT * FROM books WHERE genre = @genre",
+        &parameters,
+    );
+
+    assert_eq!(
+        explained.unwrap(),
+        FirestoreSqlStatement::Explain(FirestoreSqlExplain::new(
+            fluent()
+                .from("books")
+                .filter(|q| q.field("genre").equal(q.values().variable("@genre")))
+                .into_pipeline(),
+            FirestoreExplainOptions::new(),
+        ))
+    );
+}
+
+#[test]
+fn a_write_with_parameters_comes_back_as_a_write_of_their_values() {
+    let writes = [
+        (
+            "INSERT INTO books (title) VALUES (@title)",
+            FirestoreSqlParameters::new().param("title", "We"),
+            "INSERT INTO books (title) VALUES ('We')",
+        ),
+        (
+            "DELETE FROM books WHERE genre = @genre",
+            FirestoreSqlParameters::new().param("genre", "Dystopian"),
+            "DELETE FROM books WHERE genre = 'Dystopian'",
+        ),
+    ];
+
+    for (sql, parameters, with_values) in writes {
+        assert_eq!(
+            translated_with_placeholders(sql, &parameters)
+                .unwrap_or_else(|error| panic!("{sql}: {error}")),
+            FirestoreSqlStatement::Write(Box::new(translated_write(with_values))),
+            "{sql}"
+        );
+    }
+}
+
+#[test]
+fn a_parameter_whose_value_the_translation_reads_has_no_placeholder() {
+    let refusals = [
+        (
+            "SELECT title FROM books LIMIT @n",
+            FirestoreSqlParameters::new().param("n", 10),
+            "@n",
+        ),
+        (
+            "SELECT title FROM books LIMIT ?",
+            FirestoreSqlParameters::new().params([10]),
+            "?",
+        ),
+        (
+            "SELECT title FROM books TABLESAMPLE BERNOULLI (@p PERCENT)",
+            FirestoreSqlParameters::new().param("p", 5),
+            "@p",
+        ),
+        (
+            "SELECT title FROM books WHERE __name__ = @id",
+            FirestoreSqlParameters::new().param("id", "b1"),
+            "@id",
+        ),
+        (
+            "SELECT title FROM books WHERE __name__ IN UNNEST(@ids)",
+            FirestoreSqlParameters::new().param("ids", ["b1", "b2"]),
+            "@ids",
+        ),
+        (
+            "SELECT dims[@key] AS width FROM books",
+            FirestoreSqlParameters::new().param("key", "w"),
+            "@key",
+        ),
+        (
+            "SELECT name FROM restaurants WHERE document_matches(@query)",
+            FirestoreSqlParameters::new().param("query", "waffles"),
+            "@query",
+        ),
+    ];
+
+    for (sql, parameters, parameter) in refusals {
+        // The value itself is accepted, so what is refused is the placeholder.
+        assert!(
+            translate(sql, &parameters, &FirestoreSqlOptions::new()).is_ok(),
+            "{sql}"
+        );
+        match translated_with_placeholders(sql, &parameters) {
+            Err(FirestoreError::InvalidParametersError(error)) => {
+                assert_eq!(error.public.field, parameter, "{sql}")
+            }
+            other => panic!("{sql}: {other:?}"),
+        }
+    }
+}
+
+#[test]
+fn ordering_or_grouping_by_a_parameter_is_refused_with_placeholders() {
+    let parameters = FirestoreSqlParameters::new().param("a", "title");
+    let refusals = [
+        ("SELECT COUNT(*) AS n FROM books GROUP BY @a", "GROUP BY"),
+        ("SELECT title FROM books ORDER BY @a", "ORDER BY"),
+    ];
+
+    for (sql, clause) in refusals {
+        match translated_with_placeholders(sql, &parameters) {
+            Err(FirestoreError::InvalidParametersError(error)) => {
+                assert_eq!(error.public.field, clause, "{sql}")
+            }
+            other => panic!("{sql}: {other:?}"),
+        }
+    }
+}
+
 #[test]
 fn parameters_must_match_their_bindings_both_ways() {
     let options = FirestoreSqlOptions::new();

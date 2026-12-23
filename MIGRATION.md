@@ -1,5 +1,32 @@
 # Migration guide
 
+## 0.70
+
+### The `codegen` feature is removed
+
+The `codegen` cargo feature and `FirestoreSqlStatement::fluent_rust` are gone. The command line tool
+[fsq](https://github.com/abdolence/firestore-cli-rs#fluent-rust-code) prints the fluent API code of a `SELECT`:
+
+```sh
+fsq -p my-project -d my-database codegen \
+    'SELECT title FROM books WHERE genre = @genre' --param 'genre="Dystopian"'
+```
+
+It differs from `fluent_rust` in what it binds and sends:
+
+- `--param` binds only `@name` parameters, each to a JSON literal, so a timestamp or another value that JSON has no
+  type for is typed as its JSON type;
+- without `--offline` it runs the `SELECT` for up to 100 rows to type the row struct, where `fluent_rust` sent nothing.
+
+A crate that writes its own code from the pipeline uses `FirestoreSqlStatement::translate_with_placeholders`, which
+leaves each parameter of a `SELECT` in the pipeline as a placeholder.
+
+`codegen` turned on the `sql` feature, so a crate that uses SQL statements lists `sql` instead.
+
+### The minimum Rust version is 1.93
+
+The crate needs Rust 1.93 or later, which `google-cloud-auth` 1.20 requires.
+
 ## 0.67
 
 ### Listener parameters move into the sync mode

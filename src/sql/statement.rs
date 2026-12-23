@@ -135,6 +135,50 @@ impl FirestoreSqlStatement {
         Self::translate_on(db.get_documents_path(), sql, parameters, options)
     }
 
+    /// Translates `sql` as [`translate`](Self::translate) does, but leaves each parameter of a
+    /// `SELECT` in the pipeline as a placeholder, to inspect the pipeline or to write code from
+    /// it. A placeholder is a [`FirestoreExpr::Variable`](crate::FirestoreExpr::Variable) named
+    /// `@name` for `@name`, and `?1`, `?2`... for the `?` parameters in the order of the text.
+    ///
+    /// Needs no client: `documents_path` is the documents root of a database,
+    /// `projects/{project}/databases/{database}/documents`, as
+    /// [`FirestoreDb::get_documents_path`] returns it. Nothing is sent, and a pipeline that holds
+    /// a placeholder cannot run, since no stage defines the variable.
+    ///
+    /// `parameters` binds a value to every parameter, as for `translate`. Only a `SELECT`, alone
+    /// or after `EXPLAIN`, comes back with placeholders: any other statement, such as an `INSERT`,
+    /// holds the values and is what `translate` returns.
+    ///
+    /// Fails where `translate` fails, and where the translation reads the value of a parameter of
+    /// a `SELECT`. The error's `field` names the parameter; for a `?` parameter it is `?`, and
+    /// `location` says which one. The translation reads:
+    ///
+    /// - the count of `LIMIT @n` and `OFFSET @n`, and the percentage of `TABLESAMPLE`;
+    /// - a document name, as in `__name__ = @id`;
+    /// - a subscript without a position function, as in `x[@key]`: `x[OFFSET(@n)]` keeps `@n`;
+    /// - an argument or the distance of a search, as in `document_matches(@query)` or
+    ///   `geo_distance(..) <= @m`.
+    ///
+    /// Two `?`s are two placeholders, so an expression that repeats one no longer matches itself:
+    /// `SELECT stock / ? AS bucket .. GROUP BY stock / ?` fails with the `field` `GROUP BY`, and so
+    /// does a `SELECT DISTINCT` ordered by such an expression. The alias or `@name` works in both.
+    pub fn translate_with_placeholders(
+        documents_path: &str,
+        sql: &str,
+        parameters: &FirestoreSqlParameters,
+        options: &FirestoreSqlOptions,
+    ) -> FirestoreResult<Self> {
+        // The values come first: the `VALUES` of an `INSERT` take constants, so with placeholders
+        // alone a write would fail rather than come back as a write. This pass is also what
+        // refuses `ORDER BY` and `GROUP BY` of a lone parameter, which a placeholder gets past.
+        match Self::translate_on(documents_path, sql, parameters, options)? {
+            Self::Query(_) | Self::Explain(_) => {
+                Self::translate_on(documents_path, sql, &parameters.placeholders(), options)
+            }
+            statement => Ok(statement),
+        }
+    }
+
     pub(crate) fn translate_on(
         documents_path: &str,
         sql: &str,

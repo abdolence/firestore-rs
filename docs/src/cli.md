@@ -11,7 +11,7 @@ managing indexes.
 - `\l` lists collections, with `\l --recursive` for subcollections, and `\d` describes the fields of a collection;
 - `export` and `import` of documents as JSON lines, in the tagged encoding of [JSON conversion](./json.md);
 - `index plan`, `index sync` and the other `index` commands, on the `firestore.indexes.json` file of the Firebase CLI;
-- `codegen` and `\gen`, which print the fluent API code of a `SELECT`, as [Fluent code for a statement](./sql/codegen.md) describes;
+- `codegen` and `\gen`, which print the fluent API code of a `SELECT`, see [Fluent Rust code](https://github.com/abdolence/firestore-cli-rs#fluent-rust-code);
 - `--format json` and `--format jsonl` output for scripts.
 
 SQL needs a database of the Enterprise edition, see [Standard and Enterprise editions](./editions.md). `\l`, `\d`,

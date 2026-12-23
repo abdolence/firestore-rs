@@ -79,7 +79,7 @@ pub struct FirestorePipelineOrdering {
 /// [`FirestoreExpr`] and [`FirestoreBoolExpr`], such as
 /// [`average`](FirestoreExpr::average), or with [`raw`](Self::raw).
 #[derive(Debug, Clone, PartialEq)]
-pub struct FirestoreAggregate(pub(crate) FirestoreFunction);
+pub struct FirestoreAggregate(FirestoreFunction);
 
 /// An accumulator with the field name its result is output under, which `aggregate` requires
 /// for every accumulator.
@@ -238,6 +238,12 @@ impl From<FirestoreBoolExpr> for FirestoreExpr {
     }
 }
 
+impl From<FirestoreAggregate> for FirestoreFunction {
+    fn from(aggregate: FirestoreAggregate) -> Self {
+        aggregate.0
+    }
+}
+
 impl From<FirestoreValue> for FirestoreExpr {
     fn from(value: FirestoreValue) -> Self {
         Self::Constant(value)
@@ -272,7 +278,7 @@ impl From<FirestoreExpr> for FirestoreSelection {
 
 impl From<FirestoreAggregateSelection> for FirestoreSelection {
     fn from(selection: FirestoreAggregateSelection) -> Self {
-        FirestoreSelection::new(FirestoreExpr::Function(selection.aggregate.0))
+        FirestoreSelection::new(FirestoreExpr::Function(selection.aggregate.into()))
             .with_alias(selection.alias)
     }
 }
