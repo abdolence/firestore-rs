@@ -2,7 +2,8 @@ use super::aggregation::FirestoreSqlAggregation;
 use super::functions::names_its_output;
 use super::scope::{FirestoreSqlPlace, FirestoreSqlRelation, FirestoreSqlScope};
 use super::translator::{
-    at, expr_start, is_column, is_parameter, name_start, refuse_set, FirestoreSqlTranslator,
+    alias_path, at, expr_start, is_column, is_parameter, name_start, refuse_set,
+    FirestoreSqlTranslator,
 };
 use crate::errors::{FirestoreError, FirestoreSqlLocation};
 use crate::pipeline_expr_builder::FirestorePipelineExprBuilder;
@@ -289,7 +290,7 @@ impl FirestoreSqlTranslator<'_> {
         let items: &[SelectItem] = if place.existence { &[] } else { projection };
         let mut aggregation =
             FirestoreSqlAggregation::new(items.iter().filter_map(|item| match item {
-                SelectItem::ExprWithAlias { alias, .. } => Some(alias.value.clone()),
+                SelectItem::ExprWithAlias { alias, .. } => Some(alias_path(&alias.value)),
                 _ => None,
             }));
         self.group_keys(&scope, group_by, items, distinct, &mut aggregation)?;
@@ -687,13 +688,14 @@ impl FirestoreSqlTranslator<'_> {
                     }
                 },
                 SelectItem::ExprWithAlias { expr, alias } => {
+                    let name = alias_path(&alias.value);
                     let value = match expr {
                         Expr::Function(function) if names_its_output(function) => {
-                            self.named_function(scope, function, Some(&alias.value))?
+                            self.named_function(scope, function, Some(&name))?
                         }
                         _ => self.expr(scope, expr)?,
                     };
-                    selections.push(value.alias(alias.value.clone()))
+                    selections.push(value.alias(name))
                 }
                 SelectItem::Wildcard(options) => {
                     wildcard = Some(self.wildcard(scope, options, wildcard.is_some())?)
@@ -811,7 +813,7 @@ impl FirestoreSqlTranslator<'_> {
             }
             // An output name orders by the expression it names, as SQL resolves it first.
             let key = match expr {
-                Expr::Identifier(ident) => match projection.aliased(&ident.value) {
+                Expr::Identifier(ident) => match projection.aliased(&alias_path(&ident.value)) {
                     Some(aliased) => aliased.clone(),
                     None => self.expr(scope, expr)?,
                 },

@@ -1,6 +1,8 @@
 use super::parameters::FirestoreSqlBinding;
 use super::scope::FirestoreSqlScope;
-use super::translator::{at, expr_start, field_path, is_parameter, FirestoreSqlTranslator};
+use super::translator::{
+    alias_path, at, expr_start, field_path, is_parameter, FirestoreSqlTranslator,
+};
 use crate::errors::{FirestoreError, FirestoreSqlLocation};
 use crate::pipeline_expr_builder::FirestorePipelineExprBuilder;
 use crate::{
@@ -320,7 +322,7 @@ impl FirestoreSqlTranslator<'_> {
         match self
             .aggregation
             .as_ref()
-            .and_then(|aggregation| aggregation.output(&ident.value))
+            .and_then(|aggregation| aggregation.output(&alias_path(&ident.value)))
         {
             Some(output) => Ok(output.clone()),
             None if scope.is_joined_table(&ident.value) => Err(FirestoreError::invalid_sql(

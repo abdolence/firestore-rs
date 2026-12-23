@@ -12,7 +12,8 @@ statements and what each runs as. This page holds the rules of each statement.
 - a `__name__` column gives the document's name. In `VALUES` a bare ID resolves against the target
   collection and a path outside it is refused; the rows of a `SELECT` keep the name of the document
   they were read from. A row without `__name__` gets an ID from Firestore. A column list over a
-  `SELECT` renames its columns by position, and is refused over `*`;
+  `SELECT` renames its columns by position, and is refused over `*`. Each of its names is a field
+  path, so `` `a.b` `` writes `b` inside an `a` map, where `VALUES` writes one field named `a.b`;
 - `UPDATE` and `DELETE` require a `WHERE`, as in BigQuery, and `WHERE TRUE` selects every
   document. The target is one collection. `UPDATE .. SET __name__` is refused. An `UPDATE` writes
   the documents that exist and selects, and creates none;

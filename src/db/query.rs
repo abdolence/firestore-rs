@@ -1,3 +1,4 @@
+use super::try_into_i32;
 use crate::FirestoreInstant;
 use crate::*;
 use async_trait::async_trait;
@@ -352,10 +353,19 @@ impl FirestoreQuerySupport for FirestoreDb {
                     Some((params, consistency_selector)),
                     move |maybe_params| async move {
                         if let Some((params, maybe_consistency_selector)) = maybe_params {
-                            match params.query_params.clone().try_into() {
-                                Ok(query_params) => {
+                            let converted =
+                                params
+                                    .query_params
+                                    .clone()
+                                    .try_into()
+                                    .and_then(|query_params| {
+                                        try_into_i32(params.page_size, "page_size")
+                                            .map(|page_size| (query_params, page_size))
+                                    });
+                            match converted {
+                                Ok((query_params, page_size)) => {
                                     let request = PartitionQueryRequest {
-                                        page_size: params.page_size as i32,
+                                        page_size,
                                         partition_count: params.partition_count as i64,
                                         parent: params
                                             .query_params

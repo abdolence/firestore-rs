@@ -65,7 +65,10 @@ pub struct FirestoreAggregationOperatorCount {
 impl From<&FirestoreAggregationOperatorCount> for structured_aggregation_query::aggregation::Count {
     fn from(cnt: &FirestoreAggregationOperatorCount) -> Self {
         structured_aggregation_query::aggregation::Count {
-            up_to: cnt.up_to.map(|v| v as i64),
+            // No count can pass `i64::MAX`, so a bound above it means the same as that one.
+            up_to: cnt
+                .up_to
+                .map(|up_to| i64::try_from(up_to).unwrap_or(i64::MAX)),
         }
     }
 }
@@ -347,5 +350,19 @@ impl FirestoreDb {
             create_time: None,
             update_time: None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_count_bound_above_the_firestore_maximum_counts_up_to_the_maximum() {
+        let operator = FirestoreAggregationOperatorCount::new().with_up_to(usize::MAX);
+
+        let count = structured_aggregation_query::aggregation::Count::from(&operator);
+
+        assert_eq!(count.up_to, Some(i64::MAX));
     }
 }

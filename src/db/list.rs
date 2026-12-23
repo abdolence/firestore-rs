@@ -1,3 +1,4 @@
+use super::try_into_i32;
 use crate::FirestoreInstant;
 use crate::*;
 use async_trait::async_trait;
@@ -223,7 +224,7 @@ impl FirestoreDb {
                 .unwrap_or_else(|| self.get_documents_path())
                 .clone(),
             collection_id: params.collection_id,
-            page_size: params.page_size as i32,
+            page_size: try_into_i32(params.page_size, "page_size")?,
             page_token: params.page_token.unwrap_or_default(),
             order_by: params
                 .order_by
@@ -362,7 +363,7 @@ impl FirestoreDb {
                 .as_ref()
                 .unwrap_or_else(|| self.get_documents_path())
                 .clone(),
-            page_size: params.page_size as i32,
+            page_size: try_into_i32(params.page_size, "page_size")?,
             page_token: params.page_token.clone().unwrap_or_default(),
             consistency_selector: self
                 .session_params
@@ -541,5 +542,52 @@ impl FirestoreDb {
         } else {
             Ok(FirestoreCachedValue::SkipCache)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::fake_firestore::FakeFirestore;
+    use crate::errors::FirestoreError;
+
+    fn refused_field<T>(result: FirestoreResult<T>) -> String {
+        match result {
+            Err(FirestoreError::InvalidParametersError(error)) => error.public.field,
+            Err(other) => panic!("{other:?}"),
+            Ok(_) => panic!("the request was accepted"),
+        }
+    }
+
+    #[tokio::test]
+    async fn a_page_size_the_request_cannot_hold_is_refused_before_it_is_sent() {
+        let fake =
+            FakeFirestore::start(|method, _| panic!("no request may be sent: {method}")).await;
+        let too_large = i32::MAX as usize + 1;
+
+        let documents = fake
+            .db
+            .list_doc(FirestoreListDocParams::new("books".to_string()).with_page_size(too_large))
+            .await;
+        let collections = fake
+            .db
+            .list_collection_ids(FirestoreListCollectionIdsParams::new().with_page_size(too_large))
+            .await;
+        let partitions = fake
+            .db
+            .stream_partition_cursors_with_errors(FirestorePartitionQueryParams::new(
+                FirestoreQueryParams::new(FirestoreQueryCollection::Single("books".to_string())),
+                2,
+                i32::MAX as u32 + 1,
+            ))
+            .await
+            .unwrap()
+            .next()
+            .await
+            .unwrap();
+
+        assert_eq!(refused_field(documents), "page_size");
+        assert_eq!(refused_field(collections), "page_size");
+        assert_eq!(refused_field(partitions), "page_size");
     }
 }

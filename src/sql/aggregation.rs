@@ -1,6 +1,8 @@
 use super::functions::FirestoreSqlCall;
 use super::scope::{FirestoreSqlColumn, FirestoreSqlScope};
-use super::translator::{at, expr_start, is_column, is_parameter, FirestoreSqlTranslator};
+use super::translator::{
+    alias_path, at, expr_start, is_column, is_parameter, FirestoreSqlTranslator,
+};
 use crate::errors::{FirestoreError, FirestoreSqlLocation};
 use crate::pipeline_expr_builder::FirestorePipelineExprBuilder;
 use crate::{
@@ -221,9 +223,10 @@ impl FirestoreSqlTranslator<'_> {
             for expr in exprs {
                 let aliased = match expr {
                     Expr::Identifier(ident) if !is_parameter(ident) => {
+                        let named = alias_path(&ident.value);
                         items.iter().find_map(|item| match item {
                             SelectItem::ExprWithAlias { expr, alias }
-                                if alias.value == ident.value =>
+                                if alias_path(&alias.value) == named =>
                             {
                                 Some(expr)
                             }
@@ -337,10 +340,10 @@ impl FirestoreSqlTranslator<'_> {
             SelectItem::ExprWithAlias {
                 expr: aliased,
                 alias,
-            } if aliased == expr => Some(alias.value.as_str()),
+            } if aliased == expr => Some(alias_path(&alias.value)),
             _ => None,
         });
-        aggregation.add_key(translated, alias);
+        aggregation.add_key(translated, alias.as_deref());
         Ok(())
     }
 

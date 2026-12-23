@@ -706,6 +706,20 @@ where
     Ok(format!("{parent}/{collection_id}/{document_id_ref}"))
 }
 
+// Fails with an error that names the request field `field` when `value` does not fit, where a cast
+// would send another number.
+fn try_into_i32<N>(value: N, field: &str) -> FirestoreResult<i32>
+where
+    N: Copy + std::fmt::Display + TryInto<i32>,
+{
+    value.try_into().map_err(|_| {
+        FirestoreError::invalid_parameters(
+            field,
+            format!("{value} does not fit in the int32 that the request carries"),
+        )
+    })
+}
+
 /// Splits a document path into the path of its parent and the document ID.
 ///
 /// Returns `(parent_path, document_id)`, where the parent path is empty when the path has no

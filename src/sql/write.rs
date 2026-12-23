@@ -2,7 +2,7 @@ use super::expr::SQL_DOCUMENT_NAME_FIELD;
 use super::query::{table_start, FirestoreSqlBranch};
 use super::scope::{FirestoreSqlPlace, FirestoreSqlRelation, FirestoreSqlScope};
 use super::translator::{
-    at, expr_start, is_parameter, name_start, refuse_set, FirestoreSqlTranslator,
+    alias_path, at, expr_start, is_parameter, name_start, refuse_set, FirestoreSqlTranslator,
 };
 use crate::errors::{FirestoreError, FirestoreSqlLocation};
 use crate::pipeline_expr_builder::FirestorePipelineExprBuilder;
@@ -379,7 +379,11 @@ impl FirestoreSqlTranslator<'_> {
                 literal: false,
             });
         }
-        let names = Self::column_names(columns)?;
+        // These name output fields of a `SELECT`, where the names of `VALUES` are keys of a map.
+        let names: Vec<String> = Self::column_names(columns)?
+            .iter()
+            .map(|name| alias_path(name))
+            .collect();
         let Some(selected) = selected else {
             return Err(FirestoreError::invalid_sql(
                 "INSERT",

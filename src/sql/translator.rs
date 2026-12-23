@@ -13,6 +13,7 @@ use crate::{
 use gcloud_sdk::google::firestore::v1::{value::ValueType, Value};
 use sqlparser::ast::{DescribeAlias, Expr, Ident, ObjectName, ObjectNamePart, Statement};
 use sqlparser::tokenizer::Span;
+use std::borrow::Cow;
 
 // How deep the translator nests into a statement. sqlparser's recursion limit does not bound a
 // chain of infix operators, which it parses in a loop but nests one level per operator.
@@ -325,4 +326,52 @@ pub(super) fn field_path(parts: &[Ident]) -> String {
         .map(|part| field_path_segment(&part.value))
         .collect::<Vec<_>>()
         .join(".")
+}
+
+// The field path that the name of an `AS`, or a column of an `INSERT`, is sent as. Firestore
+// reads an output name as a field path, so a dot in it nests, and it refuses a segment that is
+// neither a simple identifier nor between backticks. Only such a segment is quoted. A quoted
+// one is sent as written rather than decoded and quoted again, because Firestore reads `\n`
+// between backticks as a newline, which decoding it as an escaped `n` would lose.
+pub(super) fn alias_path(name: &str) -> String {
+    let mut segments = Vec::new();
+    let mut rest = name;
+    loop {
+        let (segment, after) = match quoted_segment_length(rest) {
+            Some(length) => {
+                let (segment, after) = rest.split_at(length);
+                (Cow::Borrowed(segment), after)
+            }
+            None => {
+                let (segment, after) = rest.split_at(rest.find('.').unwrap_or(rest.len()));
+                (field_path_segment(segment), after)
+            }
+        };
+        segments.push(segment);
+        match after.strip_prefix('.') {
+            Some(next) => rest = next,
+            None => return segments.join("."),
+        }
+    }
+}
+
+// The length of the first segment of `path` when backticks enclose the whole of it, with a
+// backslash escaping the character after it.
+fn quoted_segment_length(path: &str) -> Option<usize> {
+    let mut characters = path.strip_prefix('`')?.char_indices();
+    while let Some((index, character)) = characters.next() {
+        match character {
+            '\\' => {
+                characters.next();
+            }
+            '`' => {
+                // Both backticks are one byte, and `index` counts from after the first.
+                let length = index + 2;
+                let after = &path[length..];
+                return (after.is_empty() || after.starts_with('.')).then_some(length);
+            }
+            _ => {}
+        }
+    }
+    None
 }
