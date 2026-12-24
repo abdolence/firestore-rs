@@ -373,10 +373,6 @@ impl From<SearchIndexOptions> for FirestoreSearchIndexOptions {
 /// compared as domain values. A non-`ANY_API` scope, an unrepresentable query scope or a field
 /// this crate cannot express fails the whole conversion, so the caller reports the index as
 /// unrecognised instead of matching it field-by-field against a declaration it could never equal.
-///
-/// The `api_scope` check is inlined rather than shared with [`TryFrom<ProtoIndex> for
-/// FirestoreFieldOverrideIndex`] below: it is a validation, not a conversion between two named
-/// types, so it has no `From`/`TryFrom` home to live in.
 impl TryFrom<ProtoIndex> for FirestoreCompositeIndex {
     type Error = FirestoreError;
 

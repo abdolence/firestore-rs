@@ -116,14 +116,11 @@ struct FirestoreDbInner {
     client: GoogleApi<FirestoreClient<GoogleAuthMiddleware>>,
 }
 
-/// The main entry point for interacting with a Google Firestore database.
+/// A client for one Firestore database: it reads, writes and queries documents and runs
+/// transactions, and manages the connection and authentication.
 ///
-/// `FirestoreDb` provides methods for database operations such as creating, reading,
-/// updating, and deleting documents, as well as querying collections and running transactions.
-/// It manages the connection and authentication with the Firestore service.
-///
-/// Instances of `FirestoreDb` are cloneable and internally use `Arc` for shared state,
-/// making them cheap to clone and safe to share across threads.
+/// Clones share their state through an `Arc`, so cloning is cheap, and a client can be used from
+/// several threads.
 #[derive(Clone)]
 pub struct FirestoreDb {
     inner: Arc<FirestoreDbInner>,
@@ -341,15 +338,11 @@ impl FirestoreDb {
         crate::firestore_serde::firestore_document_from_map(document_path, fields)
     }
 
-    /// Performs a simple "ping" to the Firestore database to check connectivity.
+    /// Checks that the database is reachable and the client is authenticated, by reading a document
+    /// that does not exist.
     ///
-    /// This method attempts to read a non-existent document. A successful outcome
-    /// (even if the document is not found) indicates that the database is reachable
-    /// and the client is authenticated.
-    ///
-    /// A single attempt, deliberately not retried: the only thing worth knowing from a ping is
-    /// whether the database answers right now, and a backoff retry would hide that behind a
-    /// delay instead of reporting it.
+    /// The ping makes a single attempt with no retry: it reports whether the database answers right
+    /// now, and retrying with backoff would delay that answer.
     ///
     /// # Errors
     /// May return network or authentication errors if the database is unreachable.
@@ -628,8 +621,8 @@ impl FirestoreDb {
     /// Clones this `FirestoreDb` so that reads go through the given cache, falling back to
     /// Firestore.
     ///
-    /// This is the mode to reach for by default: anything the cache can answer is served
-    /// locally, and anything it cannot is fetched from Firestore as usual.
+    /// Use this mode by default. Anything the cache can answer is served locally, and anything it
+    /// cannot is fetched from Firestore.
     ///
     /// Reads by ID are served from the cache for any cached collection, and populate it on a
     /// miss. `list` and `query` are served from the cache only for collections configured to be
@@ -651,19 +644,19 @@ impl FirestoreDb {
         ))
     }
 
-    /// Clones this `FirestoreDb` so that reads come exclusively from the given cache, never from
-    /// Firestore.
+    /// Clones this `FirestoreDb` so that reads come from the given cache and never from Firestore.
     ///
     /// Reads by ID return `None` when the document is not cached. Requests that the cache cannot
-    /// answer *completely* - a `list` or `query` on a collection that is not in the cache
-    /// configuration, is not preloaded, is watched by document ID or is being replayed from
-    /// Firestore, on a cache that has been shut down, or a collection group query - return a
+    /// answer *completely* return a
     /// [`FirestoreError::CacheError`](crate::errors::FirestoreError::CacheError) rather than a
-    /// partial result that would look complete.
+    /// partial result that would look complete. Such requests include a `list` or `query` on a
+    /// collection that is not in the cache configuration, is not preloaded, is watched by document
+    /// ID or is being replayed from Firestore, a `list` or `query` on a cache that has been shut
+    /// down, and a collection group query.
     ///
     /// Use [`read_through_cache`](Self::read_through_cache) if you would rather fall back to
     /// Firestore, or [`FirestoreCacheIncompleteCollectionPolicy::PartialResults`](crate::FirestoreCacheIncompleteCollectionPolicy::PartialResults)
-    /// if partial results are genuinely acceptable for your use case.
+    /// if your use case can accept partial results.
     ///
     /// This method is only available if the `caching` feature is enabled.
     #[cfg(feature = "caching")]

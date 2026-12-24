@@ -132,9 +132,8 @@ where
 }
 
 /// Queues writes on a [`FirestoreTransaction`](crate::FirestoreTransaction) or on
-/// [`FirestoreTransactionData`](crate::FirestoreTransactionData) - both stage writes the same
-/// way, which is why this is a trait rather than inherent methods on either type. Nothing here
-/// talks to Firestore: writes are only sent once the transaction is committed.
+/// [`FirestoreTransactionData`](crate::FirestoreTransactionData), which stage them the same way.
+/// Nothing here talks to Firestore: writes are only sent once the transaction is committed.
 pub trait FirestoreTransactionOps {
     /// Queues a single write, converting `write` via its `TryInto<Write>` impl.
     ///

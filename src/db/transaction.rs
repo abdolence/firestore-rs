@@ -414,15 +414,14 @@ impl FirestoreDb {
     /// time limit; [`run_transaction_with_options`](Self::run_transaction_with_options) changes
     /// both bounds. Once they are reached, the last attempt's error is returned. Any other commit
     /// error is returned without running `func` again.
-    /// `func` must therefore be safe to run more than once for the same call: read the state it
+    /// `func` must therefore be safe to run more than once for the same call. Read the state it
     /// needs from the transaction-scoped `db` argument on every invocation rather than closing over
-    /// state read before the transaction started, and avoid side effects inside the closure that
-    /// are not themselves safe to repeat, such as an external HTTP call. A convenience of this: `?`
-    /// on a plain [`FirestoreResult`] inside the closure already converts to
-    /// `BackoffError::Transient` for free, through `BackoffError`'s blanket `From` impl, so the
-    /// ordinary error paths already retry; return `Err(BackoffError::Permanent(err))` explicitly
-    /// for an error that must not be retried. A permanent error rolls the transaction back and is
-    /// returned wrapped in [`FirestoreError::ErrorInTransaction`].
+    /// state read before the transaction started. Avoid side effects inside the closure that are
+    /// not safe to repeat, such as an external HTTP call. Inside the closure, `?` on a plain
+    /// [`FirestoreResult`] converts to `BackoffError::Transient` through `BackoffError`'s blanket
+    /// `From` impl, so errors propagated that way are retried. Return
+    /// `Err(BackoffError::Permanent(err))` for an error that must not be retried. A permanent error
+    /// rolls the transaction back and is returned wrapped in [`FirestoreError::ErrorInTransaction`].
     ///
     /// # Examples
     /// ```rust,no_run
@@ -481,7 +480,7 @@ impl FirestoreDb {
     /// Two options bound the retries described on [`run_transaction`](Self::run_transaction):
     /// `options.max_retries` caps how many retries follow the first attempt (4 by default, 5
     /// attempts in all), and `options.retry_max_elapsed_time`, when set, also caps how long
-    /// retrying may go on, counted from the first failure: a retry runs only if its delay, the
+    /// retrying may go on, counted from the first failure. A retry runs only if its delay, the
     /// backoff's or the callback's `retry_after`, ends within the cap, so a cap of zero means no
     /// retry. Retrying stops at whichever is reached first.
     ///

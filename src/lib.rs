@@ -106,11 +106,6 @@
 #![allow(clippy::needless_lifetimes)]
 #![forbid(unsafe_code)]
 
-/// Defines the error types used throughout the `firestore-rs` crate.
-///
-/// This module contains the primary [`FirestoreError`] enum
-/// and various specific error structs that provide detailed information about
-/// issues encountered during Firestore operations.
 pub mod errors;
 
 mod firestore_value;

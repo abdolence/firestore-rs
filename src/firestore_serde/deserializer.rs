@@ -718,11 +718,11 @@ impl<'de> serde::Deserializer<'de> for FirestoreValue {
 
 /// Deserializes a Firestore document into `T`.
 ///
-/// Besides the document's own fields, `T` can read four synthetic fields added here:
-/// `_firestore_id` (the last path segment of the document name) and `_firestore_full_id` (the
-/// full document name) when the document has a name, which an aggregation result or the result
-/// of a pipeline's `select` does not, plus `_firestore_created` and `_firestore_updated` when
-/// Firestore returned those timestamps. Map a struct field onto one with, for example,
+/// Besides the document's own fields, `T` can read four synthetic fields added here.
+/// `_firestore_id` (the last path segment of the document name) and `_firestore_full_id` (the full
+/// document name) are present when the document has a name, which an aggregation result or the
+/// result of a pipeline's `select` does not. `_firestore_created` and `_firestore_updated` are
+/// present when Firestore returned those timestamps. Map a struct field onto one with, for example,
 /// `#[serde(alias = "_firestore_id")]`.
 ///
 /// Returns an error if `T`'s `Deserialize` impl rejects the document's shape - a missing

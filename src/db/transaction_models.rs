@@ -123,9 +123,8 @@ pub enum FirestoreTransactionMode {
     ReadWrite,
     /// A read-only transaction with a specific consistency requirement.
     ///
-    /// Allows specifying how data should be read, for example, at a particular
-    /// A read-write transaction.src/db/transaction_models.rs:36:28, at a particular
-    /// point in time using [`FirestoreConsistencySelector::ReadTime`].
+    /// Allows specifying how data should be read, for example, at a particular point in time using
+    /// [`FirestoreConsistencySelector::ReadTime`].
     ReadOnlyWithConsistency(FirestoreConsistencySelector),
     /// A read-write transaction that attempts to retry a previous transaction.
     ///

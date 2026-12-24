@@ -10,8 +10,8 @@ use tracing::*;
 /// Stores where each listener target should resume from, so a listener picks up where it left off
 /// rather than replaying everything.
 ///
-/// A resume token belongs to one target's *query*: feeding it to a different query is rejected by
-/// Firestore, which is why removing a target forgets its state rather than leaving it behind.
+/// A resume token belongs to one target's *query*: Firestore rejects it if it is fed to a different
+/// query. Removing a target therefore forgets its state.
 ///
 /// Two implementations ship with this crate: [`FirestoreMemListenStateStorage`], which starts fresh
 /// on every process, and [`FirestoreTempFilesListenStateStorage`], which survives restarts.
@@ -41,9 +41,9 @@ pub trait FirestoreResumeStateStorage {
     /// and at worst the cause - and when a target is removed from a listener, so that its ID can be
     /// given to a different query safely.
     ///
-    /// Durable implementations must actually erase it. Leaving the state behind hands a stale token
-    /// back on the next process start, which Firestore rejects with `INVALID_ARGUMENT`.
-    /// Implementations that keep nothing across restarts may simply do nothing here.
+    /// Durable implementations must erase it. Leaving the state behind hands a stale token back on
+    /// the next process start, which Firestore rejects with `INVALID_ARGUMENT`. Implementations
+    /// that keep nothing across restarts may do nothing here.
     async fn forget_resume_state(&self, target: &FirestoreListenerTarget) -> AnyBoxedErrResult<()>;
 }
 

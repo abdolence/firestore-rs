@@ -229,9 +229,9 @@ impl FirestoreCacheCollection {
     /// Caches and listens to only these documents of the collection.
     ///
     /// The listener watches exactly these documents, so unrelated changes in the collection are
-    /// never streamed to your process. This is the shape to reach for when you cache a known set
-    /// of documents - configuration, feature flags, reference data - rather than a collection:
-    /// `.collection(name)` subscribes to the whole collection even when it does not preload it.
+    /// never streamed to your process. Use this when you cache a known set of documents, such as
+    /// configuration, feature flags or reference data. `.collection(name)` would subscribe to the
+    /// whole collection even when it does not preload it.
     ///
     /// Such a collection is never listable, whatever its load mode: it holds a chosen subset, so
     /// `list` and `query` would return a partial answer that looks complete.
@@ -448,7 +448,8 @@ where
     }
 
     /// Controls whether collections that are not preloaded may serve `list`/`query` from the
-    /// cache. The default refuses to, because the results would be silently partial.
+    /// cache. By default they may not, because a caller could not tell partial results from
+    /// complete ones.
     #[inline]
     pub fn incomplete_collection_policy(
         self,

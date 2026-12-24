@@ -262,10 +262,10 @@ where
     /// This works before and after [`start`](Self::start): a target added to a running listener
     /// is added to its open listen stream, and the other targets keep listening as they were.
     ///
-    /// Returns [`FirestoreError::InvalidParametersError`] if the target cannot be turned into a
-    /// listen request - an invalid ID or document ID, for example - if the listener has been shut
-    /// down, or if a target with the same ID is already registered - reusing an ID for a different
-    /// query would resume it from a token that does not belong to it. Returns
+    /// Returns [`FirestoreError::InvalidParametersError`] in three cases: the target cannot be
+    /// turned into a listen request (an invalid ID or document ID, for example), the listener has
+    /// been shut down, or a target with the same ID is already registered. Reusing an ID for a
+    /// different query would resume it from a token that does not belong to it. Returns
     /// [`FirestoreError::SystemError`] if the listener's loop has ended on its own;
     /// [`shutdown`](Self::shutdown) then returns why.
     pub fn add_target(&self, target_params: FirestoreListenerTargetParams) -> FirestoreResult<()> {

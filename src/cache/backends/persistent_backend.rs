@@ -107,9 +107,8 @@ impl FirestorePersistentCacheBackend {
     /// Creates a backend storing its database in the system temporary directory.
     ///
     /// **The temporary directory is not durable.** Operating systems remove its contents, so a
-    /// cache stored there can vanish between runs, defeating the point of a persistent cache.
-    /// For anything beyond experimentation give it an explicit location with
-    /// [`with_options`](Self::with_options), or use the builder's
+    /// cache stored there can vanish between runs. For anything beyond experimentation give it an
+    /// explicit location with [`with_options`](Self::with_options), or use the builder's
     /// [`data_dir`](crate::FirestoreCacheBuilder::data_dir), which also keeps the listener resume
     /// tokens alongside the data.
     pub fn new(config: FirestoreCacheConfiguration) -> FirestoreResult<Self> {

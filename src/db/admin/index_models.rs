@@ -477,10 +477,10 @@ pub struct FirestoreExplicitFieldOverride {
 /// [`ProtoField`]: gcloud_sdk::google::firestore::admin::v1::Field
 #[derive(Debug, PartialEq, Clone)]
 pub enum FirestoreFieldOverrideOutcome {
-    /// The field carries an `index_config`, but it is inherited from an ancestor field
-    /// (`uses_ancestor_config`), not an explicit override. Not an override a declaration can be
-    /// compared against - the same as [`FirestoreListedField::index_override`] being `None`
-    /// (no `index_config` at all), which is why the diff treats the two alike.
+    /// The field carries an `index_config` that is inherited from an ancestor field
+    /// (`uses_ancestor_config`), so it is not an explicit override and there is nothing to compare
+    /// a declaration against. The diff treats it like [`FirestoreListedField::index_override`]
+    /// being `None` (no `index_config` at all).
     Inherited,
     /// An explicit, non-inherited override.
     Explicit(FirestoreExplicitFieldOverride),
@@ -520,8 +520,8 @@ pub struct FirestoreListedField {
     pub ttl: Option<FirestoreFieldTtlOutcome>,
 }
 
-/// One listed index or field resource this crate's domain model cannot represent, kept for
-/// visibility instead of being silently dropped.
+/// One listed index or field resource this crate's domain model cannot represent, kept so that the
+/// caller still sees it.
 ///
 /// Covers a search config other than one text or geo spec, a MongoDB-compat or Datastore-mode API
 /// scope, a `COLLECTION_RECURSIVE` query scope, an unspecified field order, and a multikey or
@@ -855,20 +855,18 @@ pub struct FirestoreIndexSyncReport {
     /// Declared TTL fields matched to a listed TTL configuration in state `NEEDS_REPAIR`,
     /// reported only.
     pub needs_repair_ttl: Vec<String>,
-    /// Undeclared composite indexes this sync deleted, because `prune` was set. Includes one
-    /// another writer deleted first: the two converge on the same absence, and the log line for
-    /// that delete, not this list, is where the two are told apart.
+    /// Undeclared composite indexes this sync deleted, because `prune` was set. Also includes one
+    /// another writer deleted first; only the log line for that delete shows that this happened.
     pub deleted_indexes: Vec<FirestoreListedCompositeIndex>,
     /// Undeclared composite indexes a pruning sync planned to delete but left in place, and why;
     /// `None` when it withheld no delete.
     pub withheld_deletes: Option<FirestoreIndexDeletesWithheld>,
     /// Undeclared field overrides this sync reverted to automatic indexing, because `prune` was
-    /// set. Includes one another writer reverted first: the two converge on the same state, and
-    /// the log line for that write, not this list, is where the two are told apart.
+    /// set. Also includes one another writer reverted first; only the log line for that write shows
+    /// that this happened.
     pub reverted_fields: Vec<FirestoreListedField>,
-    /// Undeclared TTL fields this sync disabled, because `prune` was set. Includes one another
-    /// writer disabled first: the two converge on the same state, and the log line for that
-    /// write, not this list, is where the two are told apart.
+    /// Undeclared TTL fields this sync disabled, because `prune` was set. Also includes one another
+    /// writer disabled first; only the log line for that write shows that this happened.
     pub disabled_ttl: Vec<FirestoreListedField>,
     /// Undeclared composite indexes left alone, because `prune` was not set.
     pub kept_undeclared_indexes: Vec<FirestoreListedCompositeIndex>,

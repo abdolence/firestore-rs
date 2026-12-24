@@ -425,15 +425,14 @@ fn list_params_supported(params: &FirestoreListDocParams) -> bool {
 impl FirestoreDb {
     /// Serves a `list` request from the cache when the session's cache mode allows it.
     ///
-    /// Returns [`FirestoreCachedValue::SkipCache`] when there is no cache attached, the
-    /// collection is not in the cache configuration, is not preloaded, is watched by document ID,
-    /// is being replayed from Firestore, or the cache has been shut down, or when `params` asks
-    /// for ordering, a field projection or a page - none of which the cached listing path
-    /// supports. Returns an error only in
-    /// [`FirestoreDbSessionCacheMode::ReadCachedOnly`], when the cache cannot serve the request
-    /// completely and there is nowhere else to fall back to. A session with a consistency
-    /// selector (a transaction or a read time) never reads the cache, and fails in
-    /// [`FirestoreDbSessionCacheMode::ReadCachedOnly`].
+    /// Returns [`FirestoreCachedValue::SkipCache`] when there is no cache attached or the cache has
+    /// been shut down, and when the collection is not in the cache configuration, is not preloaded,
+    /// is watched by document ID or is being replayed from Firestore. It also returns `SkipCache`
+    /// when `params` asks for ordering, a field projection or a page, which the cached listing path
+    /// does not support. Returns an error only in [`FirestoreDbSessionCacheMode::ReadCachedOnly`],
+    /// when the cache cannot serve the request completely and there is nowhere else to fall back
+    /// to. A session with a consistency selector (a transaction or a read time) never reads the
+    /// cache, and fails in [`FirestoreDbSessionCacheMode::ReadCachedOnly`].
     #[cfg(feature = "caching")]
     #[inline]
     pub async fn list_docs_from_cache<'b>(

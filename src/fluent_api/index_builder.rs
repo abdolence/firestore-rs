@@ -590,7 +590,7 @@ where
 
 /// A builder for one collection group's composite indexes, field overrides and TTL policy.
 ///
-/// Reach this from [`FirestoreIndexesInitialBuilder::collection_group`], and end the chain with
+/// Created by [`FirestoreIndexesInitialBuilder::collection_group`]. End the chain with
 /// [`plan`](Self::plan) or [`sync`](Self::sync).
 #[derive(Clone, Debug)]
 pub struct FirestoreIndexesBuilder<'a, D>
@@ -759,11 +759,11 @@ where
 
     /// Reconciles Firestore with this declaration.
     ///
-    /// Once `.sync()` has started writing, any failure (a write is refused, an operation fails,
-    /// a poll fails with a non-retryable error, or the deadline passes, whether in a wait between
-    /// dependent writes or in the final wait) returns the error and logs the report of what was
-    /// already applied at `warn` just before, since the changes it lists were sent and are not
-    /// rolled back.
+    /// Once `.sync()` has started writing, any failure returns the error. That covers a refused
+    /// write, a failed operation, a poll that fails with a non-retryable error, and a deadline that
+    /// passes, either in a wait between dependent writes or in the final wait. Just before
+    /// returning, `.sync()` logs, at `warn`, the report of what was already applied, since the
+    /// changes it lists were sent and are not rolled back.
     ///
     /// A sync can wait even without [`wait_until_ready`](Self::wait_until_ready), where one
     /// write depends on another; those waits end within 30 minutes of the start of the sync, or

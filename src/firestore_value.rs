@@ -3,16 +3,13 @@ use std::collections::HashMap;
 
 /// Represents a Firestore value, wrapping the underlying gRPC `Value` type.
 ///
-/// This struct provides a convenient way to work with Firestore's native data types
-/// and is used extensively throughout the crate, especially in serialization and
-/// deserialization, query filters, and field transformations.
+/// It is used in serialization and deserialization, query filters and field transformations.
 ///
 /// It can represent various types such as null, boolean, integer, double, timestamp,
 /// string, bytes, geo point, array, and map.
 ///
 /// Conversions from common Rust types to `FirestoreValue` are typically handled by
-/// the `From` trait implementations in the `firestore_serde` module (though not directly
-/// visible in this file, they are a core part of how `FirestoreValue` is used).
+/// the `From` trait implementations in the `firestore_serde` module.
 ///
 /// # Examples
 ///

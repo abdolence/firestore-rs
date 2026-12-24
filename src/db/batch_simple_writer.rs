@@ -122,7 +122,7 @@ impl FirestoreDb {
     /// default options.
     ///
     /// Prefer this over [`create_streaming_batch_writer`](Self::create_streaming_batch_writer)
-    /// for occasional or moderate-sized batches; reach for the streaming writer only once enough
+    /// for occasional or moderate-sized batches; switch to the streaming writer only once enough
     /// batches are being sent back-to-back that one request per batch becomes the bottleneck.
     /// Equivalent to
     /// `create_simple_batch_writer_with_options(FirestoreSimpleBatchWriteOptions::new())`.

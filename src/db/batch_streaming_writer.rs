@@ -58,14 +58,14 @@ impl FirestoreStreamingBatchWriter {
     /// directly. This backs Firestore's streaming `Write` RPC: writes queued through
     /// [`new_batch`](Self::new_batch) and [`FirestoreBatch::write`] go over one long-lived stream
     /// instead of one request per batch, and `options.throttle_batch_duration` - 500ms by
-    /// default - paces how often a batch is flushed onto the wire, which is what keeps a fast
-    /// producer under Firestore's per-stream write-rate limit; a
+    /// default - paces how often a batch is flushed onto the wire. That pacing keeps a fast
+    /// producer under Firestore's per-stream write-rate limit. A
     /// [`FirestoreSimpleBatchWriter`](crate::FirestoreSimpleBatchWriter) has no such limit to
     /// manage and is the simpler choice unless batches are being sent back-to-back. The returned
-    /// stream yields one [`FirestoreBatchWriteResponse`] per batch, in send order; consume it
-    /// (for example from a spawned task) or responses back up unread. Call
-    /// [`finish`](Self::finish) when done - dropping the writer instead only logs a warning and
-    /// leaves the stream's background task running until it notices.
+    /// stream yields one [`FirestoreBatchWriteResponse`] per batch, in send order; consume it (for
+    /// example from a spawned task) or responses back up unread. Call [`finish`](Self::finish) when
+    /// done - dropping the writer instead only logs a warning and leaves the stream's background
+    /// task running until it notices.
     ///
     /// Returns an error if the initial handshake with the `Write` RPC fails.
     pub async fn new<'b>(

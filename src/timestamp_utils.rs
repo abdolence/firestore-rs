@@ -17,8 +17,7 @@ use crate::{FirestoreDuration, FirestoreInstant};
 ///
 /// Note that [`FirestoreInstant`] covers the whole Firestore timestamp range except
 /// for the last two days of the year 9999, which lie beyond
-/// [`jiff::Timestamp::MAX`]. Such values are reported as an error rather than
-/// being silently truncated.
+/// [`jiff::Timestamp::MAX`]. Converting such a value returns an error.
 ///
 /// # Examples
 /// ```rust

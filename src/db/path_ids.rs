@@ -137,8 +137,7 @@ pub(crate) fn validate_path_segment(segment: &str, field: &'static str) -> Fires
 /// ```
 ///
 /// It implements `AsRef<str>` (and `&FirestoreDocumentId` does too, via the standard library's
-/// blanket impl), so it drops into every document-ID parameter in this crate's fluent API without
-/// a signature change:
+/// blanket impl), so it can be passed to every document-ID parameter in this crate's fluent API:
 ///
 /// ```rust,no_run
 /// use firestore::{FirestoreDb, FirestoreDocumentId, FirestoreResult};
@@ -175,17 +174,16 @@ pub(crate) fn validate_path_segment(segment: &str, field: &'static str) -> Fires
 /// This departs from [`FirestoreReference`](crate::FirestoreReference), which derives
 /// `Deserialize` unconditionally and only validates lazily, on `parse()`. If a field must
 /// round-trip an ID without validating it (for example, one already known to be safe, or logged
-/// verbatim for diagnostics), keep it typed as `String` — that is the documented escape hatch,
-/// not a gap in this type.
+/// verbatim for diagnostics), keep it typed as `String`. That is the documented escape hatch.
 ///
 /// Neither this type nor [`FirestoreCollectionId`] implements [`rvstruct::ValueStruct`]. That
-/// trait requires an `into_value(self) -> String` alongside `value()`, and a consuming conversion
-/// back to a bare `String` is exactly what these types exist to discourage: it launders a
-/// validated ID back into a value that can be mutated or concatenated while still looking like it
-/// came from a checked source. For the same reason there is no `into_string()` and no
-/// `From<FirestoreDocumentId> for String` — only the read-only [`value()`](Self::value) and
-/// [`as_str()`](Self::as_str) accessors. An owned `String` is still reachable, deliberately
-/// explicitly, via `id.as_str().to_string()`:
+/// trait requires an `into_value(self) -> String` alongside `value()`, and these types are meant to
+/// discourage a consuming conversion back to a bare `String`. Such a conversion turns a validated
+/// ID into a value that can be mutated or concatenated while it still looks as if it came from a
+/// checked source. For the same reason there is no `into_string()` and no
+/// `From<FirestoreDocumentId> for String`, only the read-only [`value()`](Self::value) and
+/// [`as_str()`](Self::as_str) accessors. An owned `String` takes an explicit
+/// `id.as_str().to_string()`:
 ///
 /// ```compile_fail
 /// use firestore::FirestoreDocumentId;
@@ -193,11 +191,11 @@ pub(crate) fn validate_path_segment(segment: &str, field: &'static str) -> Fires
 /// let _owned: String = id.into();
 /// ```
 ///
-/// Firestore also exposes Datastore-mode entities with integer IDs as documents literally named
-/// `__id7__`, and such documents are read today through the same path-building code these types
-/// back. Validation here therefore does not reject the reserved `__*__` namespace: doing so would
-/// turn an existing, working read into a client-side error for a case the server only rejects on
-/// write. `"__id7__"` and `"__name__"` are accepted by [`FirestoreDocumentId::new`] and
+/// Firestore also exposes Datastore-mode entities with integer IDs as documents named `__id7__`,
+/// and such documents are read today through the same path-building code these types back.
+/// Validation here therefore does not reject the reserved `__*__` namespace: doing so would turn an
+/// existing, working read into a client-side error for a case the server only rejects on write.
+/// `"__id7__"` and `"__name__"` are accepted by [`FirestoreDocumentId::new`] and
 /// [`FirestoreCollectionId::new`] on purpose.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash, Deserialize)]
 #[serde(try_from = "String")]
@@ -274,7 +272,7 @@ impl FirestoreDocumentId {
     /// Equivalent to [`as_str`](Self::as_str); kept as a separate method so a validated ID reads
     /// the same as [`rvstruct::ValueStruct::value`] elsewhere in this crate's API. There is no
     /// consuming equivalent that returns an owned `String` (see the [`FirestoreDocumentId`] type
-    /// docs for why). Use `id.as_str().to_string()` when an owned copy is genuinely needed.
+    /// docs for why). Use `id.as_str().to_string()` when you need an owned copy.
     pub fn value(&self) -> &str {
         &self.0
     }
@@ -375,10 +373,10 @@ impl Serialize for FirestoreDocumentId {
 /// A Firestore collection ID that has been checked against Firestore's ID rules.
 ///
 /// Construct one with [`FirestoreCollectionId::new`] at the point a collection name enters your
-/// system — the natural case is a collection chosen at runtime, where an unchecked `/` would
-/// silently re-target the operation at a different collection. It has the same API shape, and the
-/// same design rationale (no consuming unwrap, no reserved-namespace check, the `String` escape
-/// hatch), as [`FirestoreDocumentId`]; see that type's docs for the full explanation.
+/// system. This matters most for a collection chosen at runtime, where an unchecked `/` would make
+/// the operation run against a different collection. It has the same API as [`FirestoreDocumentId`],
+/// with no consuming unwrap, no reserved-namespace check and the `String` escape hatch. See that
+/// type's docs for the reasons.
 ///
 /// ```rust
 /// use firestore::FirestoreCollectionId;
@@ -394,7 +392,7 @@ impl Serialize for FirestoreDocumentId {
 /// assert!(err.to_string().contains("collection_id"));
 /// ```
 ///
-/// Drop-in by reference into the fluent API, exactly like [`FirestoreDocumentId`]:
+/// It can be passed by reference into the fluent API, like [`FirestoreDocumentId`]:
 ///
 /// ```rust,no_run
 /// use firestore::{FirestoreCollectionId, FirestoreDb, FirestoreResult};
@@ -497,7 +495,7 @@ impl FirestoreCollectionId {
     /// Equivalent to [`as_str`](Self::as_str); kept as a separate method so a validated ID reads
     /// the same as [`rvstruct::ValueStruct::value`] elsewhere in this crate's API. There is no
     /// consuming equivalent that returns an owned `String` (see the [`FirestoreDocumentId`] type
-    /// docs for why). Use `id.as_str().to_string()` when an owned copy is genuinely needed.
+    /// docs for why). Use `id.as_str().to_string()` when you need an owned copy.
     pub fn value(&self) -> &str {
         &self.0
     }

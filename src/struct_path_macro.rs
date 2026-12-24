@@ -2,8 +2,8 @@
 ///
 /// Use it wherever a fluent call takes a field path, such as a query filter or an `.order()`
 /// clause. Reach into a nested struct with `.`: `path!(Parent::child.field)`. The path is built
-/// from the token stream at compile time, so a renamed field shows up as a compile error at the
-/// call site instead of a query that silently matches nothing.
+/// from the token stream at compile time, so a renamed field is a compile error at the call site
+/// instead of a query that returns no results and no error.
 ///
 /// ```rust
 /// use firestore::path;
@@ -113,7 +113,7 @@ macro_rules! paths {
 /// Builds the Firestore field path for one field of `Struct`, converting it to camelCase.
 ///
 /// Use this instead of [`path!`] when the struct carries `#[serde(rename_all = "camelCase")]`,
-/// so the path matches the field name Firestore actually stores.
+/// so the path matches the field name stored in Firestore.
 ///
 /// ```rust
 /// use firestore::path_camel_case;

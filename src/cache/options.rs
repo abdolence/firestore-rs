@@ -3,8 +3,8 @@ use rvstruct::ValueStruct;
 
 /// A name identifying a cache instance.
 ///
-/// It appears in this crate's log and tracing output, which is what makes it worth setting when
-/// an application runs more than one cache.
+/// Set it when an application runs more than one cache, to tell them apart in this crate's log and
+/// tracing output.
 #[derive(Clone, Debug, Eq, PartialEq, Hash, ValueStruct)]
 pub struct FirestoreCacheName(String);
 

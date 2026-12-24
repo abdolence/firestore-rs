@@ -45,7 +45,7 @@
 //! A cache is attached to reads by cloning the database handle:
 //!
 //! - [`FirestoreDb::read_through_cache`] serves what it can from the cache and goes to Firestore
-//!   for the rest. This is the mode to reach for by default.
+//!   for the rest. Use this one by default.
 //! - [`FirestoreDb::read_cached_only`] never contacts Firestore. Reads by ID return `None` on a
 //!   miss, and requests the cache cannot answer completely return an error.
 //!
@@ -63,10 +63,10 @@
 //! # Preloading, and why listings need it
 //!
 //! A collection added with [`FirestoreCacheBuilder::collection`] is filled lazily: it holds only
-//! the documents that happened to be read through it. Answering `list` or `query` from such a
-//! collection would return a subset while looking like a complete answer, so the library refuses
-//! to do it - `read_through_cache` quietly falls back to Firestore, and `read_cached_only`
-//! returns an error naming the collection.
+//! the documents that have been read through it. A `list` or `query` answered from such a
+//! collection would return a subset that looks complete, so the cache does not answer them:
+//! `read_through_cache` falls back to Firestore, and `read_cached_only` returns an error naming the
+//! collection.
 //!
 //! Use [`FirestoreCacheBuilder::preloaded_collection`] when you need cached listings. See
 //! [`FirestoreCacheCollectionLoadMode`] for the individual modes, and
@@ -80,20 +80,20 @@
 //! cache data that must be read at strong consistency - read that through Firestore directly, or
 //! inside a transaction.
 //!
-//! To a listener, Firestore also reports how many documents a target matches. When that disagrees
-//! with what a preloaded collection holds - which means changes were missed, typically deletes
-//! that happened while the listener was disconnected - the cache drops the collection and has
-//! Firestore replay it. The count is only compared when it can be trusted: a collection the cache
-//! expires entries from, or fills lazily, is never checked this way, because a shortfall there is
-//! the cache doing its job rather than a divergence.
+//! To a listener, Firestore also reports how many documents a target matches. A different number
+//! in a preloaded collection means that changes were missed, typically deletes that happened while
+//! the listener was disconnected. The cache then drops the collection and has Firestore replay it.
+//! The count is only compared when it can be trusted: a collection the cache
+//! expires entries from, or fills lazily, is never checked this way, because such a collection is
+//! expected to hold fewer documents than Firestore reports.
 //!
 //! When Firestore resets or removes a listener target - after a reconnect, or when a stored resume
 //! token has expired - the cache drops what it holds for that collection and Firestore replays it.
 //! While that replay is in progress the collection stops answering `list` and `query` from the
-//! cache, because what it holds in the meantime is a partial view that would otherwise look like a
-//! complete one. `read_through_cache` falls back to Firestore for the duration;
+//! cache, because it is incomplete until the replay ends. `read_through_cache` falls back to
+//! Firestore for the duration;
 //! `read_cached_only` returns a [`FirestoreError::CacheError`](crate::errors::FirestoreError::CacheError).
-//! Reads by ID are unaffected beyond behaving like a cache miss.
+//! A read by ID of a document not replayed yet is a cache miss.
 //!
 //! # Polling instead of listening
 //!
@@ -106,8 +106,7 @@
 //! # Caching named documents instead of a whole collection
 //!
 //! `.collection(name)` subscribes the listener to the **entire** collection, even though it does
-//! not preload it - "lazy" only means the initial download is skipped. When you know which
-//! documents you care about, say so:
+//! not preload it. To cache only some documents, name them:
 //!
 //! ```rust,no_run
 //! # use firestore::*;
@@ -122,7 +121,7 @@
 //!
 //! The listener then watches exactly those documents, so unrelated changes in the collection are
 //! never streamed to your process or written into the cache, and preloading reads just those IDs.
-//! This is the shape to reach for with configuration, feature flags and reference data.
+//! This suits configuration, feature flags and reference data.
 //!
 //! Such a collection is never listable, whatever its load mode: it holds a chosen subset, so
 //! `list` and `query` would return a partial answer that looks complete.
@@ -794,8 +793,7 @@ pub trait FirestoreCacheBackend: FirestoreCacheDocsByPathSupport {
     /// publishes it into its configuration only once it is fully populated. It returns the target
     /// the cache should then start listening on.
     ///
-    /// The default reports that the backend does not support this, so that a backend which cannot
-    /// do it fails loudly rather than quietly ignoring the request.
+    /// The default returns an error saying that the backend does not support this.
     async fn add_collection(
         &self,
         options: &FirestoreCacheOptions,
@@ -812,8 +810,8 @@ pub trait FirestoreCacheBackend: FirestoreCacheDocsByPathSupport {
     /// Firestore reports it consistent again.
     ///
     /// Called when the cache is found to have diverged from the server and the collection is about
-    /// to be replayed. The default invalidates the entire cache, which is correct but far coarser
-    /// than it needs to be - override it.
+    /// to be replayed. The default invalidates the entire cache. That is correct but far coarser
+    /// than it needs to be, so override it.
     async fn begin_collection_resync(&self, collection_path: &str) -> FirestoreResult<()> {
         let _ = collection_path;
         self.invalidate_all().await

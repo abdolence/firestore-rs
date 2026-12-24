@@ -12,8 +12,8 @@ use std::collections::HashMap;
 /// them is loaded.
 ///
 /// Collections are keyed by their *absolute* document path (for example
-/// `projects/my-project/databases/(default)/documents/users`), which is why building a
-/// configuration needs a [`FirestoreDb`] to resolve the project and database.
+/// `projects/my-project/databases/(default)/documents/users`). Building a configuration therefore
+/// needs a [`FirestoreDb`] to resolve the project and database.
 ///
 /// You normally do not construct this directly — the cache builder
 /// ([`FirestoreCache::memory`](crate::FirestoreCache::memory) /
@@ -78,8 +78,7 @@ impl FirestoreCacheConfiguration {
     ///
     /// A backend's [`on_listen_event`](crate::FirestoreCacheBackend::on_listen_event) should act on
     /// this rather than interpreting the target change itself: it resolves Firestore's "empty
-    /// target IDs means all targets" rule, and scopes the result to the documents a target actually
-    /// covers.
+    /// target IDs means all targets" rule, and scopes the result to the documents a target covers.
     #[inline]
     pub fn target_change_action(
         &self,
@@ -168,9 +167,9 @@ impl FirestoreCacheConfiguration {
     ///
     /// Only preloaded collections ([`PreloadAllDocs`](FirestoreCacheCollectionLoadMode::PreloadAllDocs)
     /// / [`PreloadAllIfEmpty`](FirestoreCacheCollectionLoadMode::PreloadAllIfEmpty)) qualify. A
-    /// [`PreloadNone`](FirestoreCacheCollectionLoadMode::PreloadNone) collection holds an
-    /// arbitrary subset of documents — whatever happens to have been read through it so far — so
-    /// serving a listing from it would silently return partial results.
+    /// [`PreloadNone`](FirestoreCacheCollectionLoadMode::PreloadNone) collection holds only the
+    /// documents read through it so far, so a listing served from it would return partial results
+    /// that look complete.
     ///
     /// This can be relaxed with
     /// [`FirestoreCacheIncompleteCollectionPolicy::PartialResults`].
@@ -278,10 +277,10 @@ pub enum FirestoreCacheIncompleteCollectionPolicy {
     /// an error rather than a partial result.
     #[default]
     SkipCache,
-    /// The pre-0.52 behaviour: serve `list`/`query` from whatever the cache happens to hold.
+    /// The pre-0.52 behaviour: serve `list`/`query` from the documents the cache holds.
     ///
-    /// **Results may be silently partial.** Only use this if your application can tolerate an
-    /// incomplete view of a collection.
+    /// **Results may be partial, and no error is returned.** Only use this if your application can
+    /// tolerate an incomplete view of a collection.
     PartialResults,
 }
 
@@ -341,8 +340,8 @@ impl FirestoreCacheCollectionConfiguration {
 
     /// The point in time a newly attached listener target should be resumed from.
     ///
-    /// Deliberately a little behind the local clock: a read time in the server's future is rejected
-    /// as invalid, and a client clock can easily run slightly ahead. The cost is a few redundant
+    /// It is a little behind the local clock, because a read time in the server's future is
+    /// rejected as invalid and a client clock can run slightly ahead. The cost is a few redundant
     /// document changes, which are idempotent.
     #[inline]
     pub fn listener_read_time() -> crate::FirestoreInstant {

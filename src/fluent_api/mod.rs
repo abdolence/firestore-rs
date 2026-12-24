@@ -8,97 +8,96 @@
 
 /// Deletes a document, or queues the delete on a batch or transaction.
 ///
-/// Reach for this from [`FirestoreExprBuilder::delete()`](FirestoreExprBuilder::delete).
+/// Start with [`FirestoreExprBuilder::delete()`](FirestoreExprBuilder::delete).
 pub mod delete_builder;
 
 /// Builds server-side field transformations (increment, array append/remove, server timestamp)
 /// for an update.
 ///
-/// Reach for this via `.transforms()` on an update builder, not directly.
+/// Used through `.transforms()` on an update builder.
 pub mod document_transform_builder;
 
 /// Declares and syncs one collection group's composite indexes, single-field overrides and TTL
 /// policy. Requires the `admin` feature.
 ///
-/// Reach for this from [`FirestoreExprBuilder::indexes()`](FirestoreExprBuilder::indexes).
+/// Start with [`FirestoreExprBuilder::indexes()`](FirestoreExprBuilder::indexes).
 #[cfg(feature = "admin")]
 pub mod index_builder;
 
 /// Inserts a document from a raw `Document` or a serializable Rust object.
 ///
-/// Reach for this from [`FirestoreExprBuilder::insert()`](FirestoreExprBuilder::insert).
+/// Start with [`FirestoreExprBuilder::insert()`](FirestoreExprBuilder::insert).
 pub mod insert_builder;
 
 /// Lists the documents in a collection, or the collection IDs under a path, with pagination.
 ///
-/// Reach for this from [`FirestoreExprBuilder::list()`](FirestoreExprBuilder::list).
+/// Start with [`FirestoreExprBuilder::list()`](FirestoreExprBuilder::list).
 pub mod listing_builder;
 
 /// Builds and runs pipelines, the queries of Firestore Enterprise edition: a source followed by
 /// stages such as `filter`, `fields` and `sort`.
 ///
-/// Reach for this from [`FirestoreExprBuilder::pipeline()`](FirestoreExprBuilder::pipeline).
+/// Start with [`FirestoreExprBuilder::pipeline()`](FirestoreExprBuilder::pipeline).
 pub mod pipeline_builder;
 
 /// Starts the expressions of a pipeline: fields, constants, variables and the logical functions.
 ///
-/// Reach for this as the argument of a pipeline closure such as `.fields(|e| ..)`, not directly.
+/// Pipeline closures such as `.fields(|e| ..)` receive this builder as their argument.
 pub mod pipeline_expr_builder;
 
 /// Builds the conditions of a pipeline's `filter`, the way a Core query builds its filter.
 ///
-/// Reach for this as the argument of `.filter(|q| ..)` on a pipeline builder, not directly.
+/// The closure of `.filter(|q| ..)` on a pipeline builder receives this builder as its argument.
 pub mod pipeline_filter_builder;
 
 mod pipeline_function_builder;
 
 /// Builds the text and geo search of a pipeline.
 ///
-/// Reach for this via `.search()` on a pipeline builder, not directly.
+/// Used through `.search()` on a pipeline builder.
 pub mod pipeline_search_builder;
 
 /// Builds the further pipeline stages, such as `aggregate` and `union`, and subqueries.
 ///
-/// Reach for this via the stage methods of a pipeline builder, not directly.
+/// Used through the stage methods of a pipeline builder.
 pub mod pipeline_stage_builder;
 
 /// Builds the write stages of a pipeline: `update`, `delete`, `insert` and `upsert`.
 ///
-/// Reach for this via `.update()`, `.delete()`, `.insert()` or `.upsert()` on a pipeline builder,
-/// not directly.
+/// Used through `.update()`, `.delete()`, `.insert()` or `.upsert()` on a pipeline builder.
 pub mod pipeline_write_builder;
 
 /// Translates a SQL statement into a pipeline and runs it. Requires the `sql` feature.
 ///
-/// Reach for this from [`FirestoreExprBuilder::sql()`](FirestoreExprBuilder::sql).
+/// Start with [`FirestoreExprBuilder::sql()`](FirestoreExprBuilder::sql).
 #[cfg(feature = "sql")]
 pub mod sql_builder;
 
 /// Builds `COUNT`, `SUM` and `AVG` aggregations for a query.
 ///
-/// Reach for this via `.aggregate()` on a select builder, not directly.
+/// Used through `.aggregate()` on a select builder.
 pub mod select_aggregation_builder;
 
 /// Runs queries and document/collection-group reads, including filtering, ordering, cursors,
 /// vector search, partitioned queries and listeners.
 ///
-/// Reach for this from [`FirestoreExprBuilder::select()`](FirestoreExprBuilder::select).
+/// Start with [`FirestoreExprBuilder::select()`](FirestoreExprBuilder::select).
 pub mod select_builder;
 
 /// Builds comparison, unary and composite (AND/OR) filters for a query.
 ///
-/// Reach for this via `.filter()` on a select builder, not directly.
+/// Used through `.filter()` on a select builder.
 pub mod select_filter_builder;
 
 /// Builds the per-field sort direction for a query or listing's result ordering.
 ///
-/// Reach for this via `.order()` on a select or listing builder, not directly.
+/// Used through `.order()` on a select or listing builder.
 pub mod select_order_builder;
 
 /// Updates a document from a raw `Document`, a serializable Rust object, or transformations
 /// only, and queues updates on a batch or transaction.
 ///
-/// Reach for this from [`FirestoreExprBuilder::update()`](FirestoreExprBuilder::update).
+/// Start with [`FirestoreExprBuilder::update()`](FirestoreExprBuilder::update).
 pub mod update_builder;
 
 use crate::delete_builder::FirestoreDeleteInitialBuilder;

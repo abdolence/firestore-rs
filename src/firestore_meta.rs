@@ -32,7 +32,7 @@ pub struct FirestoreDocumentMetadata {
     /// The ID of the transaction that was started as part of this request.
     /// Present if the request initiated a transaction.
     pub transaction_id: Option<FirestoreTransactionId>,
-    /// The time at which the document was read. This may be monotically increasing.
+    /// The time at which the document was read. This may be monotonically increasing.
     pub read_time: Option<FirestoreInstant>,
     /// The number of results that were skipped before returning the first result.
     /// This is relevant for paginated queries or queries with an offset.

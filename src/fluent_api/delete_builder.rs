@@ -283,7 +283,7 @@ where
 /// named collection groups, at any depth, across the whole database. Requires the `admin`
 /// feature.
 ///
-/// Reach this from [`FirestoreDeleteInitialBuilder::bulk`]. There is no `.parent()` or
+/// Created by [`FirestoreDeleteInitialBuilder::bulk`]. There is no `.parent()` or
 /// `.document_id()` here: a parent-scoped bulk delete is not an operation Firestore offers.
 #[cfg(feature = "admin")]
 #[derive(Clone, Debug)]

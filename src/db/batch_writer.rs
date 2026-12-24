@@ -16,8 +16,8 @@ use serde::Serialize;
 /// Sends a queued batch of writes to Firestore. Implemented by
 /// [`FirestoreSimpleBatchWriter`](crate::FirestoreSimpleBatchWriter) and
 /// [`FirestoreStreamingBatchWriter`](crate::FirestoreStreamingBatchWriter), which differ in how
-/// they send the writes and what `WriteResult` they return; see [`FirestoreBatch::write`] for the
-/// call callers actually make.
+/// they send the writes and what `WriteResult` they return. The method to call is
+/// [`FirestoreBatch::write`].
 #[async_trait]
 pub trait FirestoreBatchWriter {
     /// What a completed write reports back. The simple writer returns Firestore's response;

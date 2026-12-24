@@ -17,8 +17,8 @@ pub enum FirestoreExpr {
     /// A field of the current document, by its path, such as `path!(Book::title)`.
     Field(String),
     /// A constant value. A `None` is sent as null, unlike a `None` field of a struct, which is
-    /// left out as it is in a Core document. A value with no type, which is what a constant that
-    /// failed to serialise is left as, fails the conversion of the pipeline.
+    /// left out as it is in a Core document. A value with no type fails the conversion of the
+    /// pipeline. A constant that failed to serialise is left as such a value.
     Constant(FirestoreValue),
     /// A call of a pipeline function.
     Function(FirestoreFunction),
@@ -44,9 +44,9 @@ pub struct FirestoreFunction {
 /// An expression that yields a boolean, the only kind a `filter` accepts.
 ///
 /// Firestore accepts any expression as a condition and drops, without an error, every document
-/// for which it is not `true`, so a condition that is not a boolean silently matches nothing.
-/// The comparisons and the logical functions return this type; for a raw function known to
-/// yield a boolean, use [`unchecked`](Self::unchecked).
+/// for which it is not `true`, so a condition that is not a boolean matches nothing. The
+/// comparisons and the logical functions return this type; for a raw function known to yield a
+/// boolean, use [`unchecked`](Self::unchecked).
 #[derive(Debug, Clone, PartialEq)]
 pub struct FirestoreBoolExpr(pub(crate) FirestoreExpr);
 
