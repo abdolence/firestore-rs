@@ -795,9 +795,9 @@ pub struct FirestoreIndexPlan {
     pub unchanged_fields: Vec<FirestoreFieldOverride>,
     /// Declared field overrides matched to a listed override Firestore is already reverting
     /// (`reverting: true`, an in-flight change back to the ancestor's configuration). Classified
-    /// as pending, not unchanged: once the revert completes the field will no longer carry this
-    /// override, and only the *next* sync writes it back. `.sync()` never writes over one of
-    /// these - doing so would race Firestore's own in-flight change.
+    /// as pending: once the revert completes the field will no longer carry this override, and
+    /// only the *next* sync writes it back. `.sync()` never writes over one of these - doing so
+    /// would race Firestore's own in-flight change.
     pub reverting_fields: Vec<FirestoreListedField>,
     /// Listed field overrides with no declared match, in the owned collection group, that
     /// `.sync()` reverts to the ancestor's configuration because `prune` is set.

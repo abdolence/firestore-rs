@@ -95,7 +95,7 @@ pub struct FirestoreCollectionGroupSource {
     pub search: Option<FirestoreSearch>,
 }
 
-/// Documents by path. A path that names no document is left out, not an error.
+/// Documents by path. A path that names no document is left out without an error.
 #[derive(Debug, Clone, PartialEq, Builder)]
 pub struct FirestoreDocumentsSource {
     /// Paths relative to the database's documents root, such as `"books/b1"`.

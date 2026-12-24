@@ -43,7 +43,7 @@ where
     ///
     /// A fluent chain owns exactly one collection group: `.prune_undeclared()` never reaches an
     /// index, override or TTL field on any other group. Several groups need several statements.
-    /// The ID is validated at `.plan()` or `.sync()`, not here.
+    /// The ID is validated later, at `.plan()` or `.sync()`.
     #[inline]
     pub fn collection_group<S: AsRef<str>>(
         self,
@@ -917,7 +917,7 @@ impl FirestoreIndexFieldExprBuilder {
     }
 
     /// Includes this field for array-containment queries. A composite index holds at most one
-    /// such field; validated at `.plan()`/`.sync()`, not here.
+    /// such field; validated later, at `.plan()`/`.sync()`.
     #[inline]
     pub fn array_contains(self) -> Option<FirestoreIndexField> {
         Some(FirestoreIndexField::new(
@@ -927,7 +927,7 @@ impl FirestoreIndexFieldExprBuilder {
     }
 
     /// Includes this field as a flat vector index of `dimension`. Only valid as the last field
-    /// of a composite index; validated at `.plan()`/`.sync()`, not here.
+    /// of a composite index; validated later, at `.plan()`/`.sync()`.
     #[inline]
     pub fn vector(self, dimension: u32) -> Option<FirestoreIndexField> {
         Some(FirestoreIndexField::new(
@@ -937,7 +937,7 @@ impl FirestoreIndexFieldExprBuilder {
     }
 
     /// Includes this field in a text search index. A search index holds only text and geo
-    /// fields; validated at `.plan()`/`.sync()`, not here.
+    /// fields; validated later, at `.plan()`/`.sync()`.
     #[inline]
     pub fn text(self) -> Option<FirestoreIndexField> {
         Some(FirestoreIndexField::new(
@@ -947,7 +947,7 @@ impl FirestoreIndexFieldExprBuilder {
     }
 
     /// Includes this field in a geospatial search index, GeoJSON points included. A search
-    /// index holds only text and geo fields; validated at `.plan()`/`.sync()`, not here.
+    /// index holds only text and geo fields; validated later, at `.plan()`/`.sync()`.
     #[inline]
     pub fn geo(self) -> Option<FirestoreIndexField> {
         self.geo_with(FirestoreGeoIndexConfig::new())

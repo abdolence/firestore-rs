@@ -15,7 +15,7 @@ use std::collections::HashMap;
 /// `projects/my-project/databases/(default)/documents/users`). Building a configuration therefore
 /// needs a [`FirestoreDb`] to resolve the project and database.
 ///
-/// You normally do not construct this directly — the cache builder
+/// You normally do not construct this directly: the cache builder
 /// ([`FirestoreCache::memory`](crate::FirestoreCache::memory) /
 /// [`FirestoreCache::persistent`](crate::FirestoreCache::persistent)) builds it for you.
 #[derive(Debug, Clone)]
@@ -292,7 +292,7 @@ pub struct FirestoreCacheCollectionConfiguration {
     /// An optional parent document path, for caching a sub-collection.
     pub parent: Option<String>,
     /// The Firestore listener target ID used to keep this collection up to date. It must be
-    /// unique across every listener in your application, not just within the cache.
+    /// unique across every listener in your application, including listeners outside the cache.
     pub listener_target: FirestoreListenerTarget,
     /// How this collection is populated at startup, which also determines whether `list`/`query`
     /// may be served from the cache.

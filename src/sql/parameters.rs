@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 /// The values bound to the parameters of a statement: by name for `@name`, and in order for `?`.
 ///
 /// A value is serialised into a constant of the pipeline, as a value compared in the fluent API
-/// is, and never enters the SQL text. A statement uses one form or the other, and every
+/// is. The value never enters the SQL text. A statement uses one form or the other, and every
 /// parameter it uses must be bound, and every bound one used.
 #[derive(Debug, Clone, Default)]
 pub struct FirestoreSqlParameters {

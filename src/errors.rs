@@ -20,9 +20,9 @@ use std::time::Duration;
 /// during interactions with Google Firestore.
 #[derive(Debug)]
 pub enum FirestoreError {
-    /// An error originating from the underlying system or a dependency, not directly
-    /// from a Firestore API interaction. This could include issues with the gRPC client,
-    /// I/O errors, etc.
+    /// An error originating from the underlying system or a dependency. This could include
+    /// issues with the gRPC client, I/O errors, etc. An error status of a Firestore API call is
+    /// reported as another variant.
     SystemError(FirestoreSystemError),
     /// A general error reported by the Firestore database.
     /// This often wraps errors returned by the Firestore gRPC API.

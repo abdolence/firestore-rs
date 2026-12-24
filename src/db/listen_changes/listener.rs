@@ -352,7 +352,7 @@ where
     /// [`crate::FirestoreMemListenStateStorage`] - listens from scratch and Firestore sends its
     /// current state as the initial snapshot.
     ///
-    /// The returned future resolves once the loop is spawned, not once it exits: the loop keeps
+    /// The returned future resolves once the loop is spawned, and the loop keeps
     /// running, reconnecting on a dropped stream, until [`shutdown`](Self::shutdown) is called or
     /// it stops on its own, after which [`add_target`](Self::add_target) fails and `shutdown`
     /// returns why. Call `shutdown` when the listener is no longer needed: it lets the current

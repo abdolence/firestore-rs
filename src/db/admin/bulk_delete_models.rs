@@ -38,8 +38,8 @@ impl Display for FirestoreBulkDeleteProgress {
 /// database, and whether to wait for Firestore to finish.
 ///
 /// Build one from [`FirestoreBulkDeleteBuilder`](crate::delete_builder::FirestoreBulkDeleteBuilder)'s
-/// `.collection_groups()`, never directly: an empty or duplicated list is rejected before a
-/// request can be sent, and the builder is what runs that check.
+/// `.collection_groups()` and never construct it directly: an empty or duplicated list is rejected
+/// before a request can be sent, and the builder is what runs that check.
 #[derive(Debug, PartialEq, Clone, Builder)]
 pub struct FirestoreBulkDeleteParams {
     /// The collection groups to delete. Never empty: Firestore reads an empty list as "the whole

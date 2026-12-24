@@ -154,8 +154,8 @@ impl<'a, D> FirestorePipelineVerbBuilder<'a, D> {
 
     /// Starts a pipeline that creates or replaces the documents its source and stages yield, with
     /// the fields `transforms` returns set on each. Each item needs an alias unless it is a
-    /// field. A stored document is replaced by the row and those fields, not merged into.
-    /// Continue with `.into()` or a source, as for [`insert`](Self::insert).
+    /// field. A stored document is replaced by the row and those fields, so its other fields are
+    /// lost. Continue with `.into()` or a source, as for [`insert`](Self::insert).
     ///
     /// Firestore runs an upsert only [`atomic`](FirestorePipelineBuilder::atomic) or in a
     /// transaction:

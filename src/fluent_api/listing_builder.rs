@@ -43,7 +43,7 @@ where
     /// Specifies which fields of the documents should be returned when listing documents.
     ///
     /// This is a projection. If not set, all fields are returned.
-    /// This option is only applicable when listing documents, not collection IDs.
+    /// This option is only applicable when listing documents: listing collection IDs ignores it.
     #[inline]
     pub fn fields<I>(self, return_only_fields: I) -> Self
     where

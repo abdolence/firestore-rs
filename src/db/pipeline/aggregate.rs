@@ -8,7 +8,7 @@ impl FirestoreExpr {
         FirestoreAggregate::raw("count", [self])
     }
 
-    /// Counts the distinct values of this expression, not counting null.
+    /// Counts the distinct values of this expression. Null is not counted.
     pub fn count_distinct(self) -> FirestoreAggregate {
         FirestoreAggregate::raw("count_distinct", [self])
     }

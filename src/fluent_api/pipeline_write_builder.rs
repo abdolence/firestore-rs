@@ -281,8 +281,8 @@ where
     /// on rollback.
     ///
     /// Firestore adds two rules:
-    /// - A transaction takes pipeline writes or buffered writes, such as `add_to_transaction`,
-    ///   not both. Firestore fails the commit that mixes them.
+    /// - A transaction cannot mix pipeline writes with buffered writes, such as
+    ///   `add_to_transaction`. Firestore fails the commit that does.
     /// - Every read comes before the first pipeline write. Firestore fails a read after it as
     ///   `FAILED_PRECONDITION`.
     ///

@@ -47,7 +47,8 @@ impl FirestoreVector {
     ///
     /// Fails with a [`DeserializeError`](FirestoreError::DeserializeError) of code
     /// [`NOT_A_VECTOR`](crate::errors::codes::NOT_A_VECTOR) for any other value. Only the form is
-    /// checked, not Firestore's limits on the components, such as that a vector is not empty.
+    /// checked. Firestore's limits on the components, such as that a vector is not empty, are not
+    /// checked.
     pub fn from_value(value: &Value) -> FirestoreResult<Self> {
         match &value.value_type {
             Some(ValueType::MapValue(map)) => VectorComponents::of(map)

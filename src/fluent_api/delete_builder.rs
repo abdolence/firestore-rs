@@ -55,8 +55,8 @@ where
     /// See <https://cloud.google.com/firestore/docs/manage-data/bulk-delete>. In particular:
     ///
     /// - it reaches every document in each named collection group at any depth, anywhere under
-    ///   the database, not only documents under one parent - there is no `.parent()` on the
-    ///   builder this returns, because the underlying API cannot express one;
+    ///   the database, and cannot be limited to the documents under one parent: there is no
+    ///   `.parent()` on the builder this returns, because the underlying API cannot express one;
     /// - it runs in the background and is not transactional;
     /// - documents written after the operation starts processing are not touched, so they
     ///   survive;

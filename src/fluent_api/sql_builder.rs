@@ -262,7 +262,7 @@ impl<'a> FirestoreSqlBuilder<'a> {
     /// Runs an `INSERT`, `UPDATE` or `DELETE` in `transaction`, which holds it until the
     /// transaction commits and drops it on rollback.
     ///
-    /// The transaction takes pipeline writes or buffered writes, not both, and every read comes
+    /// The transaction cannot mix pipeline writes with buffered writes, and every read comes
     /// before the first pipeline write: see
     /// [`execute_in_transaction`](crate::pipeline_builder::FirestorePipelineBuilder::execute_in_transaction)
     /// of the pipeline write builder.

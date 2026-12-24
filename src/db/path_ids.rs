@@ -1,7 +1,7 @@
 //! Validated newtypes for Firestore document and collection IDs.
 //!
 //! See [`FirestoreDocumentId`] for the full rationale; [`FirestoreCollectionId`] is the same
-//! shape applied to collection names. This module is private — both types are re-exported at the
+//! shape applied to collection names. This module is private, and both types are re-exported at the
 //! crate root.
 
 use crate::errors::FirestoreError;
@@ -82,7 +82,7 @@ const fn check_path_segment(segment: &str) -> Result<(), PathSegmentViolation> {
 /// Validates a single Firestore path segment (a document ID or a collection ID).
 ///
 /// `field` is the name reported in the resulting error, `"document_id"` or `"collection_id"`.
-/// UTF-8 validity needs no check of its own — `segment: &str` is UTF-8 by construction. The
+/// UTF-8 validity needs no check of its own: `segment: &str` is UTF-8 by construction. The
 /// reserved `__*__` namespace is deliberately not checked; see the module docs.
 pub(crate) fn validate_path_segment(segment: &str, field: &'static str) -> FirestoreResult<()> {
     let violation = match check_path_segment(segment) {
@@ -153,7 +153,7 @@ pub(crate) fn validate_path_segment(segment: &str, field: &'static str) -> Fires
 /// ```
 ///
 /// A field typed as [`FirestoreDocumentId`] carries the same proof, and validates the same way
-/// when deserialized — the usual arrival point for an untrusted ID:
+/// when deserialized. Deserialization is the usual arrival point for an untrusted ID:
 ///
 /// ```rust
 /// use firestore::FirestoreDocumentId;
