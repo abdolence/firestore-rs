@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -367,7 +367,7 @@ for location in listing.unreachable {
 some features need Enterprise. Every page of this book applies to both editions, unless its title,
 or its part of the book, names one edition, or a section “On the Enterprise edition”
 lists what differs.</p>
-<p>The edition belongs to a database, not to the project: one project can hold databases of both
+<p>The edition belongs to a database: one project can hold databases of both
 editions, and the client picks one by its ID, see
 <a href="#multiple-databases">Client instance and lifecycle</a>.</p>
 <h2 id="what-each-edition-runs"><a class="header" href="#what-each-edition-runs">What each edition runs</a></h2>
@@ -606,9 +606,9 @@ so it scans every index entry of the field. See <a href="#query-plans-and-cost">
 </div>
 <p>A condition earlier in the same <code>AND</code> that excludes the other types avoids the failure: with
 <code>k IN ('pct', 'pcx') AND v LIKE '100%'</code>, the <code>LIKE</code> runs only on strings.</p>
-<p>A Core range filter matches values of its own type only, and never NaN. A Core <code>order_by</code> over
-mixed types follows Firestore’s order of types: null, booleans, numbers, timestamps, strings,
-bytes, references, geo points, arrays, vectors and maps.</p>
+<p>A Core range filter matches values of its own type only, and it never matches NaN. A Core
+<code>order_by</code> over mixed types follows Firestore’s order of types: null, booleans, numbers, timestamps,
+strings, bytes, references, geo points, arrays, vectors and maps.</p>
 <h2 id="numbers"><a class="header" href="#numbers">Numbers</a></h2>
 <ul>
 <li><code>v = 1</code> and <code>v = 1.0</code> match the same documents, and <code>DISTINCT</code> and <code>GROUP BY</code> collapse an integer
@@ -1589,7 +1589,7 @@ listener params:</p>
 <li>the time counts from when the stream is open, so a connect that never gets that far is not
 covered;</li>
 <li>the time counts only while at least one target on the stream waits for an answer from Firestore,
-not while every target waits to be added back after the retry delay;</li>
+so no time counts while every target waits to be added back after the retry delay;</li>
 <li>the time starts again once the callback and the token storage have handled each response;</li>
 <li>on expiry the listener waits the retry delay and reconnects, adding every target back with its
 stored resume token. Changes after the last stored token may be delivered again, as after any
@@ -3093,7 +3093,7 @@ outside the search.</p>
 <p>A search runs only against search indexes:</p>
 <ul>
 <li>a text search needs a <em>text index</em> on the fields it searches, and Firestore searches all of the
-indexed text fields of the collection, never one by name;</li>
+indexed text fields of the collection. A search cannot name one field to look in;</li>
 <li>a geo search needs a <em>geo index</em> on the geo point field;</li>
 <li>one index can hold text fields and geo fields together, and mixing search fields with ordinary
 ones is rejected;</li>
@@ -3162,7 +3162,7 @@ database too, and it can be buffered in a transaction. What a pipeline write cos
 <li>it returns a count and not the documents;</li>
 <li>an atomic write has size limits, see <a href="#write-limits">Write limits</a>;</li>
 <li>the library never retries it, see <a href="#retries-and-listeners">Retries and listeners</a>;</li>
-<li>a transaction takes pipeline writes or buffered writes, not both, see
+<li>one transaction cannot mix pipeline writes and buffered writes, see
 <a href="#writes-in-a-transaction">Writes in a transaction</a>.</li>
 </ul>
 <h2 id="choosing-a-write"><a class="header" href="#choosing-a-write">Choosing a write</a></h2>
@@ -3339,8 +3339,8 @@ commit.</p>
 <ul>
 <li>every read comes before the first pipeline write; Firestore fails a read after it with
 <code>FAILED_PRECONDITION</code>;</li>
-<li>a transaction takes pipeline writes or buffered writes, not both: Firestore rejects a commit
-that mixes them;</li>
+<li>a transaction takes pipeline writes or buffered writes: Firestore rejects a commit that mixes
+them;</li>
 <li>a write cannot run at a read time, and <code>execute()</code> or <code>.atomic().execute()</code> on a <code>db</code> that is
 bound to a transaction or a read time fails with <code>InvalidParametersError</code>; use
 <code>execute_in_transaction</code> inside the transaction.</li>
@@ -3529,8 +3529,9 @@ statement names one: a collection, each collection of a path, a collection group
 <code>documents(..)</code>. It refuses <code>database()</code> too, and <code>SHOW COLLECTIONS</code> and <code>SHOW INDEXES</code> without
 <code>FROM</code>, which list names outside the set;</li>
 <li><code>.with_max_rows(1_000)</code> returns at most that many rows: the <code>LIMIT</code> is lowered to it, or one is
-added. The cap counts the rows returned, not the rows read: an <code>OFFSET</code> still reads the rows it
-skips, and <code>ARRAY_AGG(..)</code> or <code>ARRAY(SELECT ..)</code> puts a whole collection into one row;</li>
+added. The cap counts the rows returned and places no limit on the rows read: an <code>OFFSET</code> still
+reads the rows it skips, and <code>ARRAY_AGG(..)</code> or <code>ARRAY(SELECT ..)</code> puts a whole collection into
+one row;</li>
 <li><code>.allow_subqueries()</code> allows joins and subqueries, see
 <a href="#joins-and-subqueries">Joins and subqueries</a>.</li>
 </ul>
@@ -4194,7 +4195,7 @@ index cannot be named: <code>CREATE INDEX by_customer ON ..</code> is refused.</
 </table>
 </div>
 <ul>
-<li>a column takes a direction or a mode, never both;</li>
+<li>a column cannot take both a direction and a mode;</li>
 <li>the options of a search index are those of
 <a href="#search-indexes-enterprise-edition">Search indexes</a>. The <em>density</em> of an index says which documents it
 holds an entry for, see <a href="#index-density">Density</a>. A <em>unique</em>
@@ -4636,7 +4637,7 @@ let collection = FirestoreCollectionId::new("users")?;
 </span><span class="boring">}</span></code></pre>
 <p>A name known up front - the sort of thing you would today write as <code>const NAME: &amp;str = "..."</code> -
 can be declared as a validated <code>const</code> or <code>static</code> with <code>from_static</code>. An invalid literal there is
-a compile error, not a runtime one:</p>
+a compile error:</p>
 <pre><code class="language-rust"><span class="boring">use firestore::*;
 </span>const USERS: FirestoreCollectionId = FirestoreCollectionId::from_static("users");</code></pre>
 <p>Use <code>from_static</code> for a literal you control, checked at compile time with no <code>Result</code> to handle;
@@ -4973,8 +4974,8 @@ Query Explain and a pipeline in a transaction or at a read time also run on Fire
 <p>The cache also sends a pipeline to Firestore:</p>
 <ul>
 <li>when it meets a value Firestore fails the request on, such as <code>not</code> of a string;</li>
-<li>when a field name is not a simple identifier (letters, digits and underscores, not starting
-with a digit);</li>
+<li>when a field name is not a simple identifier (letters, digits and underscores, with no leading
+digit);</li>
 <li>when it would have to order arrays, maps, geo points or vectors, in a <code>sort</code> or a <code>less_than</code>.</li>
 </ul>
 <h3 id="what-differs-from-a-pipeline-that-firestore-runs"><a class="header" href="#what-differs-from-a-pipeline-that-firestore-runs">What differs from a pipeline that Firestore runs</a></h3>
@@ -5170,7 +5171,7 @@ nanosecond;</li>
 <p><strong>order and range filters on every type.</strong> <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>order_by</code> and cursors follow
 Firestore’s order of types (null, booleans, numbers, timestamps, strings, bytes, references, geo
 points, arrays, vectors, maps) and its order within each type. A range filter matches values of
-its own type only, and never NaN;</p>
+its own type only, and it never matches NaN;</p>
 </li>
 <li>
 <p><strong>several <code>order_by</code> fields.</strong> The first field that differs decides. Ties end on the document
@@ -5820,15 +5821,15 @@ Firestore’s <code>INVALID_ARGUMENT</code> answers arrive as <code>DatabaseErro
 <h2 id="field-paths"><a class="header" href="#field-paths">Field paths</a></h2>
 <p>Field paths compare in one spelling, so <code>`expires_at`</code> and <code>expires_at</code>, or <code>a.`b`</code> and
 <code>`a`.b</code>, are the same field. A segment needs backticks only when it is not a plain identifier
-(letters, digits and <code>_</code>, not starting with a digit).</p>
+(letters, digits and <code>_</code>, with no leading digit).</p>
 <h2 id="unrecognised-items"><a class="header" href="#unrecognised-items">Unrecognised items</a></h2>
 <p>Firestore can list index or field shapes this crate’s domain model has no representation for: a
 search field configured other than as one text or geo spec, a MongoDB-compat or Datastore-mode
 API scope, a <code>COLLECTION_RECURSIVE</code> query scope, an unspecified field order, or a multikey or
 sharded index. These are
-reported in <code>unrecognised</code>, with the reason, and never proposed for deletion or reversion, even
-with <code>.prune_undeclared()</code> set, since the plan cannot know that removing them is what the
-declaration intends.</p>
+reported in <code>unrecognised</code>, with the reason. None of them is ever proposed for deletion or
+reversion, even with <code>.prune_undeclared()</code> set, since the plan cannot know that removing them is
+what the declaration intends.</p>
 <h2 id="logs-and-spans"><a class="header" href="#logs-and-spans">Logs and spans</a></h2>
 <p>Index management logs through <code>tracing</code>. One span covers a whole <code>.plan()</code> or <code>.sync()</code> call
 (<code>Firestore Index Plan</code> or <code>Firestore Index Sync</code>), and nests child spans for listing, diffing,
@@ -6269,9 +6270,9 @@ println!("{result}");
 <p>The returned <code>FirestoreBulkDeleteResult</code> carries the operation name, the collection groups you
 asked for and the elapsed time. Once you wait for it, it also carries the snapshot time Firestore
 used to decide what to delete, and document and byte progress. Without <code>.wait_until_done(...)</code>,
-the snapshot time and progress stay unset and print as “progress not reported”, never as <code>0/0</code>. The
-result implements <code>Display</code>, so printing or logging it directly works with or without a tracing
-subscriber.</p>
+the snapshot time and progress stay unset and print as “progress not reported”. Unset progress is
+never shown as <code>0/0</code>. The result implements <code>Display</code>, so printing or logging it directly works
+with or without a tracing subscriber.</p>
 <p>The timeout works the same way as for index management’s <code>.wait_until_ready(...)</code>: the last poll
 goes out at the deadline and may take up to 10 seconds to answer, or the whole timeout if that is
 shorter.</p>

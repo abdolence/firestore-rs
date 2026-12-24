@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -351,8 +351,9 @@ statement names one: a collection, each collection of a path, a collection group
 <code>documents(..)</code>. It refuses <code>database()</code> too, and <code>SHOW COLLECTIONS</code> and <code>SHOW INDEXES</code> without
 <code>FROM</code>, which list names outside the set;</li>
 <li><code>.with_max_rows(1_000)</code> returns at most that many rows: the <code>LIMIT</code> is lowered to it, or one is
-added. The cap counts the rows returned, not the rows read: an <code>OFFSET</code> still reads the rows it
-skips, and <code>ARRAY_AGG(..)</code> or <code>ARRAY(SELECT ..)</code> puts a whole collection into one row;</li>
+added. The cap counts the rows returned and places no limit on the rows read: an <code>OFFSET</code> still
+reads the rows it skips, and <code>ARRAY_AGG(..)</code> or <code>ARRAY(SELECT ..)</code> puts a whole collection into
+one row;</li>
 <li><code>.allow_subqueries()</code> allows joins and subqueries, see
 <a href="./sql/reads.html#joins-and-subqueries">Joins and subqueries</a>.</li>
 </ul>

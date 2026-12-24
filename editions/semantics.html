@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "../searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -240,9 +240,9 @@ so it scans every index entry of the field. See <a href="./query-plans.html">Que
 </div>
 <p>A condition earlier in the same <code>AND</code> that excludes the other types avoids the failure: with
 <code>k IN ('pct', 'pcx') AND v LIKE '100%'</code>, the <code>LIKE</code> runs only on strings.</p>
-<p>A Core range filter matches values of its own type only, and never NaN. A Core <code>order_by</code> over
-mixed types follows Firestore’s order of types: null, booleans, numbers, timestamps, strings,
-bytes, references, geo points, arrays, vectors and maps.</p>
+<p>A Core range filter matches values of its own type only, and it never matches NaN. A Core
+<code>order_by</code> over mixed types follows Firestore’s order of types: null, booleans, numbers, timestamps,
+strings, bytes, references, geo points, arrays, vectors and maps.</p>
 <h2 id="numbers"><a class="header" href="#numbers">Numbers</a></h2>
 <ul>
 <li><code>v = 1</code> and <code>v = 1.0</code> match the same documents, and <code>DISTINCT</code> and <code>GROUP BY</code> collapse an integer

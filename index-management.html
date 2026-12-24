@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -685,15 +685,15 @@ Firestore’s <code>INVALID_ARGUMENT</code> answers arrive as <code>DatabaseErro
 <h2 id="field-paths"><a class="header" href="#field-paths">Field paths</a></h2>
 <p>Field paths compare in one spelling, so <code>`expires_at`</code> and <code>expires_at</code>, or <code>a.`b`</code> and
 <code>`a`.b</code>, are the same field. A segment needs backticks only when it is not a plain identifier
-(letters, digits and <code>_</code>, not starting with a digit).</p>
+(letters, digits and <code>_</code>, with no leading digit).</p>
 <h2 id="unrecognised-items"><a class="header" href="#unrecognised-items">Unrecognised items</a></h2>
 <p>Firestore can list index or field shapes this crate’s domain model has no representation for: a
 search field configured other than as one text or geo spec, a MongoDB-compat or Datastore-mode
 API scope, a <code>COLLECTION_RECURSIVE</code> query scope, an unspecified field order, or a multikey or
 sharded index. These are
-reported in <code>unrecognised</code>, with the reason, and never proposed for deletion or reversion, even
-with <code>.prune_undeclared()</code> set, since the plan cannot know that removing them is what the
-declaration intends.</p>
+reported in <code>unrecognised</code>, with the reason. None of them is ever proposed for deletion or
+reversion, even with <code>.prune_undeclared()</code> set, since the plan cannot know that removing them is
+what the declaration intends.</p>
 <h2 id="logs-and-spans"><a class="header" href="#logs-and-spans">Logs and spans</a></h2>
 <p>Index management logs through <code>tracing</code>. One span covers a whole <code>.plan()</code> or <code>.sync()</code> call
 (<code>Firestore Index Plan</code> or <code>Firestore Index Sync</code>), and nests child spans for listing, diffing,

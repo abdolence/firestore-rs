@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -238,7 +238,7 @@ database too, and it can be buffered in a transaction. What a pipeline write cos
 <li>it returns a count and not the documents;</li>
 <li>an atomic write has size limits, see <a href="#write-limits">Write limits</a>;</li>
 <li>the library never retries it, see <a href="#retries-and-listeners">Retries and listeners</a>;</li>
-<li>a transaction takes pipeline writes or buffered writes, not both, see
+<li>one transaction cannot mix pipeline writes and buffered writes, see
 <a href="#writes-in-a-transaction">Writes in a transaction</a>.</li>
 </ul>
 <h2 id="choosing-a-write"><a class="header" href="#choosing-a-write">Choosing a write</a></h2>
@@ -415,8 +415,8 @@ commit.</p>
 <ul>
 <li>every read comes before the first pipeline write; Firestore fails a read after it with
 <code>FAILED_PRECONDITION</code>;</li>
-<li>a transaction takes pipeline writes or buffered writes, not both: Firestore rejects a commit
-that mixes them;</li>
+<li>a transaction takes pipeline writes or buffered writes: Firestore rejects a commit that mixes
+them;</li>
 <li>a write cannot run at a read time, and <code>execute()</code> or <code>.atomic().execute()</code> on a <code>db</code> that is
 bound to a transaction or a read time fails with <code>InvalidParametersError</code>; use
 <code>execute_in_transaction</code> inside the transaction.</li>

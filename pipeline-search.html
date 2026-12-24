@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -307,7 +307,7 @@ outside the search.</p>
 <p>A search runs only against search indexes:</p>
 <ul>
 <li>a text search needs a <em>text index</em> on the fields it searches, and Firestore searches all of the
-indexed text fields of the collection, never one by name;</li>
+indexed text fields of the collection. A search cannot name one field to look in;</li>
 <li>a geo search needs a <em>geo index</em> on the geo point field;</li>
 <li>one index can hold text fields and geo fields together, and mixing search fields with ordinary
 ones is rejected;</li>

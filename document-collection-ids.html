@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -193,7 +193,7 @@ let collection = FirestoreCollectionId::new("users")?;
 </span><span class="boring">}</span></code></pre>
 <p>A name known up front - the sort of thing you would today write as <code>const NAME: &amp;str = "..."</code> -
 can be declared as a validated <code>const</code> or <code>static</code> with <code>from_static</code>. An invalid literal there is
-a compile error, not a runtime one:</p>
+a compile error:</p>
 <pre><code class="language-rust"><span class="boring">use firestore::*;
 </span>const USERS: FirestoreCollectionId = FirestoreCollectionId::from_static("users");</code></pre>
 <p>Use <code>from_static</code> for a literal you control, checked at compile time with no <code>Result</code> to handle;

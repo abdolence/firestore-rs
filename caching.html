@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-1074fe62.js";
+            window.path_to_searchindex_js = "searchindex-476563e9.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -247,8 +247,8 @@ Query Explain and a pipeline in a transaction or at a read time also run on Fire
 <p>The cache also sends a pipeline to Firestore:</p>
 <ul>
 <li>when it meets a value Firestore fails the request on, such as <code>not</code> of a string;</li>
-<li>when a field name is not a simple identifier (letters, digits and underscores, not starting
-with a digit);</li>
+<li>when a field name is not a simple identifier (letters, digits and underscores, with no leading
+digit);</li>
 <li>when it would have to order arrays, maps, geo points or vectors, in a <code>sort</code> or a <code>less_than</code>.</li>
 </ul>
 <h3 id="what-differs-from-a-pipeline-that-firestore-runs"><a class="header" href="#what-differs-from-a-pipeline-that-firestore-runs">What differs from a pipeline that Firestore runs</a></h3>
