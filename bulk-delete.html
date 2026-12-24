@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -243,10 +243,10 @@ println!("{result}");
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>The returned <code>FirestoreBulkDeleteResult</code> carries the operation name, the collection groups you
-asked for, and the elapsed time, plus, once you wait for it, the snapshot time Firestore used to
-decide what to delete and document and byte progress; without <code>.wait_until_done(...)</code>, the
-snapshot time and progress stay unset and print as “progress not reported”, never as <code>0/0</code>. It
-implements <code>Display</code>, so printing or logging it directly works with or without a tracing
+asked for and the elapsed time. Once you wait for it, it also carries the snapshot time Firestore
+used to decide what to delete, and document and byte progress. Without <code>.wait_until_done(...)</code>,
+the snapshot time and progress stay unset and print as “progress not reported”, never as <code>0/0</code>. The
+result implements <code>Display</code>, so printing or logging it directly works with or without a tracing
 subscriber.</p>
 <p>The timeout works the same way as for index management’s <code>.wait_until_ready(...)</code>: the last poll
 goes out at the deadline and may take up to 10 seconds to answer, or the whole timeout if that is
@@ -261,8 +261,8 @@ nesting a <code>Firestore Bulk Delete Wait</code> child span when you wait. An e
 Firestore reported the bulk delete's snapshot time. snapshot_time=2026-09-26T19:50:00Z
 Operation reached a terminal state. action="bulk_delete" polls=3
 </code></pre>
-<p>The third line comes from the same wait every long-running admin operation polls through, index
-sync included, which is why it names the operation generically rather than as a bulk delete.</p>
+<p>The message of the third line is generic because every long-running admin operation, index sync
+included, polls through the same wait.</p>
 <p>A bulk delete is an operation that Firestore runs in the background, and it takes time even for a
 few documents, from about ten seconds to about a minute. The time grows with the data, so set the
 wait timeout well above that.</p>

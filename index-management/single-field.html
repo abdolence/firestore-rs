@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -212,14 +212,14 @@ indexing; list the fields you do want indexed by name alongside it:</p>
 this is how “everything except these fields” is expressed. Composite indexes are unaffected by
 <code>all_fields()</code>.</p>
 <p>There is no database-wide equivalent. A collection-group statement never reaches the
-<code>__default__</code> group’s own <code>*</code> field, so a default applied across every collection group at once is
-deliberately out of reach from this API.</p>
+<code>__default__</code> group’s own <code>*</code> field, so this API cannot apply a default across every collection
+group at once.</p>
 <h3 id="a-field-override-replaces-the-whole-automatic-set"><a class="header" href="#a-field-override-replaces-the-whole-automatic-set">A field override replaces the whole automatic set</a></h3>
 <p>Declaring only <code>.array_contains()</code> on a field Firestore would otherwise also index for equality
 and ordering removes that automatic support: Firestore does not merge an override with its
-defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> always takes the whole set
-to maintain for a field, never one index to add to what is already there. An empty list, or
-<code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
+defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> takes the whole set of
+indexes to maintain for a field, so list the ones to keep together with a new one. An empty list,
+or <code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
 <h2 id="on-the-enterprise-edition"><a class="header" href="#on-the-enterprise-edition">On the Enterprise edition</a></h2>
 <p>An Enterprise edition database builds no index on its own: there are no automatic single-field
 indexes, so every index a query needs is one the statement declares. Then:</p>

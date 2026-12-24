@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -422,8 +422,7 @@ documents of the elements that match, and one on the position, <code>tag_index</
 first element of each array.</p>
 <h2 id="replacing-documents"><a class="header" href="#replacing-documents">Replacing documents</a></h2>
 <p><code>.replace_with(expr, mode)</code> reshapes each document in the pipeline’s output and changes nothing in
-storage. The stored documents stay as they are; only the documents the pipeline returns have the
-new shape. Stored documents change only through the write stages, see
+storage. Stored documents change only through the write stages, see
 <a href="./pipeline-writes.html">Pipeline writes</a>.</p>
 <p><code>expr</code> must evaluate to a map. The mode says how the map and the document combine:</p>
 <ul>
@@ -624,7 +623,7 @@ numbers:</p>
 </span><span class="boring">}</span></code></pre>
 <p><code>p.subcollection("reviews")</code> reads the collection under the current document of the enclosing
 pipeline, so it needs no variable. Only a subquery or a <code>union</code> branch can start with it: a
-top-level pipeline that does does not compile.</p>
+top-level pipeline that starts with it does not compile.</p>
 <p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/pipeline-join.rs">here</a>.</p>
 <h3 id="joining-an-array-of-references"><a class="header" href="#joining-an-array-of-references">Joining an array of references</a></h3>
 <p>A field that holds an array of document references joins to the referenced documents with a

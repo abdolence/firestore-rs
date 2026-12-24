@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -297,8 +297,9 @@ listener params:</p>
 <ul>
 <li>any <code>ListenResponse</code> counts as activity, <code>NO_CHANGE</code> target changes included;</li>
 <li>the time counts from when the stream is open, so a connect that never gets that far is not
-covered, and only while at least one target on the stream waits for an answer from Firestore, not
-while every target waits to be added back after the retry delay;</li>
+covered;</li>
+<li>the time counts only while at least one target on the stream waits for an answer from Firestore,
+not while every target waits to be added back after the retry delay;</li>
 <li>the time starts again once the callback and the token storage have handled each response;</li>
 <li>on expiry the listener waits the retry delay and reconnects, adding every target back with its
 stored resume token. Changes after the last stored token may be delivered again, as after any

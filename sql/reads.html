@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -179,8 +179,7 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="reads-joins-and-subqueries"><a class="header" href="#reads-joins-and-subqueries">Reads, joins and subqueries</a></h1>
-<p>This page lists what a SQL <code>SELECT</code> can read and how, from the <code>FROM</code> clause to joins and their
-cost. Setup, parameters and the read-only options are in <a href="../sql.html">SQL</a>, and the results that
+<p>Setup, parameters and the read-only options are in <a href="../sql.html">SQL</a>, and the results that
 differ from a SQL database in <a href="../editions/semantics.html">Query and write semantics</a>.</p>
 <h2 id="sources"><a class="header" href="#sources">Sources</a></h2>
 <p>The <code>FROM</code> clause names where the documents come from:</p>
@@ -270,9 +269,9 @@ selects the relevance, and <code>ORDER BY score() DESC</code> or <code>ORDER BY 
 key becomes the search’s own sort. A search needs a search index, see
 <a href="../pipeline-search.html#search-indexes">Search indexes</a>.</p>
 <h3 id="sampling"><a class="header" href="#sampling">Sampling</a></h3>
-<p><code>TABLESAMPLE BERNOULLI (p PERCENT)</code> keeps each document with probability <code>p / 100</code>, independently
-of the others, so the count varies from run to run, and the input order is kept. <em>Bernoulli
-sampling</em> decides for each item separately, as a coin toss does. It becomes the <code>sample</code> stage, see
+<p><code>TABLESAMPLE BERNOULLI (p PERCENT)</code> is <em>Bernoulli sampling</em>: each document is kept with
+probability <code>p / 100</code>, independently of the others, so the count varies from run to run. The input
+order is kept. The clause becomes the <code>sample</code> stage, see
 <a href="../pipeline-aggregations-and-joins.html#sampling">Sampling</a> in the pipeline chapter.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
@@ -396,8 +395,9 @@ multiply with the rows; a <code>JOIN</code> into one is still a join and needs t
 <li>a qualified name, <code>v.rating</code>, is a column of the table or alias <code>v</code>, searched from the nearest
 query outwards, and a table or alias matches without regard to case; an alias used by two tables
 is an error;</li>
-<li>a joined table lives in a field named after its alias, and a document can hold a field of any
-name, so the translation cannot tell whether the alias is the name of a field of the left side.
+<li>the row of a joined table is held in a field named after its alias, and a document can hold a
+field of any name, so the translation cannot tell whether the alias is the name of a field of the
+left side.
 It refuses every way to read such a field instead. In <code>FROM orders AS o JOIN customers AS customer</code>, <code>o.customer</code> is refused, and so is a bare <code>customer</code> in any place but <code>customer IS NULL</code>, since the field <code>customer</code> of the orders is replaced by the joined table. Give the table
 another alias. A bare alias of an <code>UNNEST</code> names its element, and is allowed;</li>
 <li>in a query with a join or in a subquery, an unqualified name in an <code>ON</code> clause is an error, since
@@ -408,9 +408,9 @@ that has the name of an alias. Name the columns;</li>
 <li>the anti-join, the left rows that have no match, is <code>WHERE v IS NULL</code> on the alias.
 <code>WHERE v.rating IS NULL</code> matches nothing, since the field of an unmatched row is absent and not
 null;</li>
-<li>a <em>correlated</em> subquery, one that reads a column of the row it runs for, cannot sit in a query
-that groups, or in a clause with no stage before it to carry the column, such as the <code>SET</code> of an
-<code>UPDATE</code>;</li>
+<li>a <em>correlated</em> subquery, one that reads a column of the row it runs for, cannot be used in a
+query that groups, or in a clause with no stage before it to carry the column, such as the
+<code>SET</code> of an <code>UPDATE</code>;</li>
 <li><code>EXISTS (SELECT 1 ..)</code> ignores the select list, so an aggregate, <code>GROUP BY</code> or <code>HAVING</code> inside
 <code>EXISTS</code> is refused: it would change which rows exist, and the select list that holds it is not
 evaluated.</li>

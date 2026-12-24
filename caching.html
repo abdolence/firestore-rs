@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -183,9 +183,8 @@
 up to date when documents change, so updates are propagated across distributed instances
 automatically. A cache can also read its collections again on an interval instead, see
 <a href="./caching/polling.html">Polling instead of listening</a>.</p>
-<p>This avoids reading, and paying for, the same documents repeatedly. It is particularly useful for
-dictionaries, configuration and other data that changes rarely, and can reduce both cost and
-latency noticeably.</p>
+<p>This avoids reading, and paying for, the same documents repeatedly, and can reduce latency. It is
+useful for dictionaries, configuration and other data that changes rarely.</p>
 <p>Caching is opt-in through cargo features:</p>
 <ul>
 <li><code>caching-memory</code> for an in-memory cache, implemented with the
@@ -243,12 +242,15 @@ from them;</li>
 </ul>
 <p>Everything else runs on Firestore: arithmetic and string functions, aggregates, <code>distinct</code>,
 search, <code>find_nearest</code>, <code>union</code>, <code>unnest</code>, subqueries and variables, collection groups,
-<code>database()</code>, <code>literals</code>, <code>force_index</code>, raw stages, writes, <code>like</code> and every other function. So
-do Query Explain and a pipeline in a transaction or at a read time. The cache also sends a
-pipeline to Firestore when it meets a value Firestore fails the request on, such as <code>not</code> of a
-string, when a field name is not a simple identifier (letters, digits and underscores, not
-starting with a digit), and when it would have to order arrays, maps, geo points or vectors, in a
-<code>sort</code> or a <code>less_than</code>.</p>
+<code>database()</code>, <code>literals</code>, <code>force_index</code>, raw stages, writes, <code>like</code> and every other function.
+Query Explain and a pipeline in a transaction or at a read time also run on Firestore.</p>
+<p>The cache also sends a pipeline to Firestore:</p>
+<ul>
+<li>when it meets a value Firestore fails the request on, such as <code>not</code> of a string;</li>
+<li>when a field name is not a simple identifier (letters, digits and underscores, not starting
+with a digit);</li>
+<li>when it would have to order arrays, maps, geo points or vectors, in a <code>sort</code> or a <code>less_than</code>.</li>
+</ul>
 <h3 id="what-differs-from-a-pipeline-that-firestore-runs"><a class="header" href="#what-differs-from-a-pipeline-that-firestore-runs">What differs from a pipeline that Firestore runs</a></h3>
 <ul>
 <li>Results are eventually consistent, as for Core reads, see

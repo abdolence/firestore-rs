@@ -37,7 +37,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -188,7 +188,7 @@
 <ul>
 <li>Querying/streaming docs/objects;</li>
 <li>Listing documents/objects (<code>stream_all</code> follows the page tokens for you);</li>
-<li><a href="#listening-to-document-changes">Listening changes</a> from Firestore, with targets added and removed on a running listener and an opt-in idle reset for silent streams;</li>
+<li><a href="#listening-to-document-changes">Listening changes</a> from Firestore: targets can be added and removed while the listener runs, and an optional idle timeout reconnects a silent stream;</li>
 <li><a href="#transactions">Transactions</a>;</li>
 <li><a href="#aggregations">Aggregated queries</a>: count, sum, avg;</li>
 <li>Streaming <a href="#batch-writes">batch writes</a> with automatic throttling to stay under the Firestore write rate limits;</li>
@@ -231,8 +231,8 @@
 </li>
 <li><a href="#index-management">Declarative index management</a> behind an opt-in <code>admin</code> feature:
 composite indexes (including one-field, unique and sparse ones), vector indexes, text and geo
-search indexes, single-field overrides and TTL policy, planned and synced with one call,
-following the edition of the database;</li>
+search indexes, single-field overrides and TTL policy, previewed with <code>.plan()</code> and applied with
+<code>.sync()</code> on both editions, each with the index kinds it supports;</li>
 <li><a href="#bulk-delete">Bulk delete</a> behind the same <code>admin</code> feature: removes every document in named
 collection groups, at any depth across the whole database, in the background;</li>
 <li>Works with the <a href="#firestore-emulator">Firestore emulator</a> through <code>FIRESTORE_EMULATOR_HOST</code>, no credentials needed;</li>
@@ -348,7 +348,7 @@ project with the ID, edition, type and location of each. <code>database.id.to_st
 not exist included. The type is what Firestore reports, Firestore native mode or Datastore
 mode, and is left out when Firestore reports none. Deleted databases are left out. When Firestore
 cannot reach a location, the listing names it in <code>unreachable</code> and still lists the databases of
-the other locations, so a caller that treats the listing as complete reads <code>unreachable</code> too. The
+the other locations, so check <code>unreachable</code> before treating the listing as complete. The
 emulator does not serve the Admin API, so the call fails there with <code>UNIMPLEMENTED</code>.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; FirestoreResult&lt;()&gt; {
@@ -365,7 +365,7 @@ for location in listing.unreachable {
 <h1 id="standard-and-enterprise-editions"><a class="header" href="#standard-and-enterprise-editions">Standard and Enterprise editions</a></h1>
 <p>Firestore databases come in two editions, Standard and Enterprise. The library supports both, and
 some features need Enterprise. Every page of this book applies to both editions, unless its title,
-or the part of the book it sits in, names one edition, or a section “On the Enterprise edition”
+or its part of the book, names one edition, or a section “On the Enterprise edition”
 lists what differs.</p>
 <p>The edition belongs to a database, not to the project: one project can hold databases of both
 editions, and the client picks one by its ID, see
@@ -546,9 +546,7 @@ before it does not narrow the read. Google lists this as a known issue of pipeli
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="query-and-write-semantics-1"><a class="header" href="#query-and-write-semantics-1">Query and write semantics</a></h1>
 <p>A <a href="#pipelines">pipeline</a> runs with Firestore’s pipeline semantics, and a <a href="#sql">SQL</a>
-statement runs as a pipeline, so it keeps them too. A Core query has semantics of its own. This
-page lists where the two differ, and where the pipeline semantics differ from what a SQL database
-does.</p>
+statement runs as a pipeline, so it keeps them too. A Core query has semantics of its own.</p>
 <h2 id="null-and-absent"><a class="header" href="#null-and-absent">Null and absent</a></h2>
 <p>A document either has a field, holding a value that can be null, or lacks it. SQL has no absent
 field: the column holds <code>NULL</code>. A Core filter or <code>order_by</code> on a field never returns a document
@@ -634,8 +632,8 @@ reference. <code>__name__</code> in <code>INSERT</code> takes an ID or a path, s
 </ul>
 <h2 id="stage-order"><a class="header" href="#stage-order">Stage order</a></h2>
 <p>The stages of a pipeline run in the order they are written. A <code>limit</code> before a <code>sort</code> limits the
-documents first and sorts what is left, which is not what the same two calls mean in a Core query,
-where <code>limit</code> always applies to the ordered results.</p>
+documents first and sorts what is left. In a Core query, <code>limit</code> always applies to the ordered
+results.</p>
 <h2 id="order-without-a-sort"><a class="header" href="#order-without-a-sort">Order without a sort</a></h2>
 <ul>
 <li>a pipeline without a <code>sort</code> returns its documents in an order of its own;</li>
@@ -909,7 +907,8 @@ nothing, without an error.</p>
 <li>statements kept in configuration or in files;</li>
 <li>statements an LLM agent writes, which run with the
 <a href="#read-only-options">read-only options</a>;</li>
-<li>queries ported from a SQL database, where <code>JOIN</code> and <code>GROUP BY</code> read faster than the builder.</li>
+<li>queries ported from a SQL database, where <code>JOIN</code> and <code>GROUP BY</code> are easier to read than the
+builder calls.</li>
 </ul>
 <h2 id="checking-the-plan-before-production"><a class="header" href="#checking-the-plan-before-production">Checking the plan before production</a></h2>
 <ul>
@@ -1198,8 +1197,8 @@ and <code>None</code> is dropped:</p>
 <p>Each call to <code>.order()</code> replaces any ordering set by a previous call; it does not add to it. An
 empty result (every entry conditional and every condition false) clears the ordering entirely.</p>
 <p>If the query also uses <code>start_at</code>/<code>end_at</code>, the cursor’s value count must match the number of
-ordered fields - this is not enforced by the library, so a mismatch is a runtime error from
-Firestore rather than a compile-time one.</p>
+ordered fields. The library does not check this, so a mismatch is an error from Firestore at
+run time.</p>
 <p><code>.order_by([(path!(..), FirestoreQueryDirection::Descending)])</code> still works but is deprecated in
 favour of <code>.order()</code>.</p>
 <h2 id="on-the-enterprise-edition"><a class="header" href="#on-the-enterprise-edition">On the Enterprise edition</a></h2>
@@ -1588,8 +1587,9 @@ listener params:</p>
 <ul>
 <li>any <code>ListenResponse</code> counts as activity, <code>NO_CHANGE</code> target changes included;</li>
 <li>the time counts from when the stream is open, so a connect that never gets that far is not
-covered, and only while at least one target on the stream waits for an answer from Firestore, not
-while every target waits to be added back after the retry delay;</li>
+covered;</li>
+<li>the time counts only while at least one target on the stream waits for an answer from Firestore,
+not while every target waits to be added back after the retry delay;</li>
 <li>the time starts again once the callback and the token storage have handled each response;</li>
 <li>on expiry the listener waits the retry delay and reconnects, adding every target back with its
 stored resume token. Changes after the last stored token may be delivered again, as after any
@@ -2187,8 +2187,8 @@ returns the document as stored by that write:</p>
 <p>The update is sent as a commit, and the document is read back at the time of that commit, with <code>.object(..)</code> as with
 <code>.document(..)</code>. When the read fails, <code>.execute()</code> returns its error although the write was applied. A
 transformation-only update with <code>.only_transform()</code> has no <code>.execute()</code>: queue it on a transaction or a batch.</p>
-<p>Be aware that a sent-again update applies a transformation such as <code>increment</code> twice when the first attempt was
-applied, see <a href="#single-writes">Single writes</a>.</p>
+<p>Be aware that an update that is sent again applies a transformation such as <code>increment</code> twice when the first attempt
+was applied, see <a href="#single-writes">Single writes</a>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="updatedelete-preconditions"><a class="header" href="#updatedelete-preconditions">Update/delete preconditions</a></h1>
 <p>The library supports the preconditions:</p>
@@ -2413,8 +2413,8 @@ aliased ones starts its plain field with <code>FirestoreSelection::from(..)</cod
 <h2 id="sorting-and-paging"><a class="header" href="#sorting-and-paging">Sorting and paging</a></h2>
 <p><code>.sort()</code> takes a list of orderings, <code>e.field(..).asc()</code> or <code>.desc()</code>. <code>.limit(n)</code> keeps the
 first <code>n</code> documents and <code>.offset(n)</code> skips the first <code>n</code>. They are stages, so their position
-matters: a <code>limit</code> before a <code>sort</code> limits the documents first and sorts what is left, which is
-not what the same two calls mean in Core.</p>
+matters: a <code>limit</code> before a <code>sort</code> limits the documents first and sorts what is left. In Core,
+<code>limit</code> always applies to the ordered results.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
 </span>let page = db
@@ -2698,8 +2698,7 @@ documents of the elements that match, and one on the position, <code>tag_index</
 first element of each array.</p>
 <h2 id="replacing-documents"><a class="header" href="#replacing-documents">Replacing documents</a></h2>
 <p><code>.replace_with(expr, mode)</code> reshapes each document in the pipeline’s output and changes nothing in
-storage. The stored documents stay as they are; only the documents the pipeline returns have the
-new shape. Stored documents change only through the write stages, see
+storage. Stored documents change only through the write stages, see
 <a href="#pipeline-writes">Pipeline writes</a>.</p>
 <p><code>expr</code> must evaluate to a map. The mode says how the map and the document combine:</p>
 <ul>
@@ -2900,7 +2899,7 @@ numbers:</p>
 </span><span class="boring">}</span></code></pre>
 <p><code>p.subcollection("reviews")</code> reads the collection under the current document of the enclosing
 pipeline, so it needs no variable. Only a subquery or a <code>union</code> branch can start with it: a
-top-level pipeline that does does not compile.</p>
+top-level pipeline that starts with it does not compile.</p>
 <p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/pipeline-join.rs">here</a>.</p>
 <h3 id="joining-an-array-of-references"><a class="header" href="#joining-an-array-of-references">Joining an array of references</a></h3>
 <p>A field that holds an array of document references joins to the referenced documents with a
@@ -3033,7 +3032,7 @@ assert_eq!(query.to_string(), r#""menu:waffles" "-bacon""#);</code></pre>
 <p>A quoted word is matched as written, without other forms of the word. A quote character inside a
 phrase is replaced by a space.</p>
 <h3 id="what-the-grammar-supports"><a class="header" href="#what-the-grammar-supports">What the grammar supports</a></h3>
-<p>The query grammar is Firestore’s, and it is narrow. These are its limits:</p>
+<p>The query grammar is Firestore’s, with these limits:</p>
 <ul>
 <li>terms separated by spaces must all match; there is no OR, and <code>pancakes OR crepes</code> matches only
 the documents that contain both words;</li>
@@ -3195,7 +3194,7 @@ database; pipeline and SQL writes need Enterprise.</p>
 </table>
 </div>
 <p>Only an <code>update</code> pipeline and an <code>UPDATE</code> statement select stored documents and write what they
-select, so a document that does not exist is not there to write. Core’s <code>update()</code> names the
+select, so they write nothing for a document that does not exist. Core’s <code>update()</code> names the
 document by its ID, and creates it unless a precondition says otherwise.</p>
 <p>These are Firestore’s semantics, and the library adds no rule of its own. A Core <code>update()</code> goes to
 Firestore as an update <code>Write</code> of a commit, which creates a missing document unless an <code>exists</code>
@@ -3477,8 +3476,7 @@ can stand, and it cannot name a collection, a field or a source: <code>collectio
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <h2 id="injection"><a class="header" href="#injection">Injection</a></h2>
-<p>A parameter value never enters the SQL text, so it cannot change what the statement does. This
-holds for every value that is bound.</p>
+<p>A parameter value never enters the SQL text, so it cannot change what the statement does.</p>
 <p>Be aware of what a parameter does not cover:</p>
 <ul>
 <li><strong>Collection and field names must never come from input.</strong> Building them into the text with
@@ -3523,7 +3521,7 @@ from outside the program:</p>
 <code>DROP</code> and <code>ALTER COLLECTION</code>. It allows <code>SELECT</code>, <code>SHOW</code> and <code>EXPLAIN [ANALYZE] SELECT</code>, which
 only read;</li>
 <li><code>.allow_index_statements()</code> allows <code>CREATE INDEX</code>, <code>DROP INDEX</code> and <code>ALTER COLLECTION</code>, which
-<code>new()</code> refuses. <code>read_only()</code> still refuses them after it: read-only wins;</li>
+<code>new()</code> refuses. It has no effect on <code>read_only()</code> options, which still refuse them;</li>
 <li><code>.refuse_collection_groups()</code> refuses <code>collection_group(..)</code>, which reads every collection with
 that ID under any document;</li>
 <li><code>.with_collections([BOOKS, REVIEWS])</code> allows only these <code>FirestoreCollectionId</code>s, wherever the
@@ -3572,9 +3570,9 @@ statement that filters on an unindexed field scans the collection, as a pipeline
 <p><a href="#reads-joins-and-subqueries-1">Reads, joins and subqueries</a> lists the sources a <code>FROM</code> clause names, reads by
 ID, the supported and refused constructs, search, and joins and subqueries with their cost.</p>
 <h2 id="semantics"><a class="header" href="#semantics">Semantics</a></h2>
-<p>A SQL statement keeps Firestore’s semantics, because it runs as a pipeline. Where that differs
-from what a SQL database does, and from a Core query, is listed in one table for pipelines and SQL:
-<a href="#query-and-write-semantics-1">Query and write semantics</a>. The main cases:</p>
+<p>A SQL statement keeps Firestore’s semantics, because it runs as a pipeline.
+<a href="#query-and-write-semantics-1">Query and write semantics</a> lists, in one table for pipelines and SQL,
+where they differ from those of a SQL database and of a Core query. The main cases:</p>
 <ul>
 <li><code>v IS NULL</code> matches null only, and a document that lacks <code>v</code> does not match;</li>
 <li><code>v != 1</code> matches null and absent too;</li>
@@ -3637,8 +3635,7 @@ if let Err(FirestoreError::InvalidParametersError(error)) = result {
 pipeline. An unknown function, a type mismatch and a write that is too big are among them.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="reads-joins-and-subqueries-1"><a class="header" href="#reads-joins-and-subqueries-1">Reads, joins and subqueries</a></h1>
-<p>This page lists what a SQL <code>SELECT</code> can read and how, from the <code>FROM</code> clause to joins and their
-cost. Setup, parameters and the read-only options are in <a href="#sql">SQL</a>, and the results that
+<p>Setup, parameters and the read-only options are in <a href="#sql">SQL</a>, and the results that
 differ from a SQL database in <a href="#query-and-write-semantics-1">Query and write semantics</a>.</p>
 <h2 id="sources-1"><a class="header" href="#sources-1">Sources</a></h2>
 <p>The <code>FROM</code> clause names where the documents come from:</p>
@@ -3728,9 +3725,9 @@ selects the relevance, and <code>ORDER BY score() DESC</code> or <code>ORDER BY 
 key becomes the search’s own sort. A search needs a search index, see
 <a href="#search-indexes">Search indexes</a>.</p>
 <h3 id="sampling-1"><a class="header" href="#sampling-1">Sampling</a></h3>
-<p><code>TABLESAMPLE BERNOULLI (p PERCENT)</code> keeps each document with probability <code>p / 100</code>, independently
-of the others, so the count varies from run to run, and the input order is kept. <em>Bernoulli
-sampling</em> decides for each item separately, as a coin toss does. It becomes the <code>sample</code> stage, see
+<p><code>TABLESAMPLE BERNOULLI (p PERCENT)</code> is <em>Bernoulli sampling</em>: each document is kept with
+probability <code>p / 100</code>, independently of the others, so the count varies from run to run. The input
+order is kept. The clause becomes the <code>sample</code> stage, see
 <a href="#sampling">Sampling</a> in the pipeline chapter.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
@@ -3854,8 +3851,9 @@ multiply with the rows; a <code>JOIN</code> into one is still a join and needs t
 <li>a qualified name, <code>v.rating</code>, is a column of the table or alias <code>v</code>, searched from the nearest
 query outwards, and a table or alias matches without regard to case; an alias used by two tables
 is an error;</li>
-<li>a joined table lives in a field named after its alias, and a document can hold a field of any
-name, so the translation cannot tell whether the alias is the name of a field of the left side.
+<li>the row of a joined table is held in a field named after its alias, and a document can hold a
+field of any name, so the translation cannot tell whether the alias is the name of a field of the
+left side.
 It refuses every way to read such a field instead. In <code>FROM orders AS o JOIN customers AS customer</code>, <code>o.customer</code> is refused, and so is a bare <code>customer</code> in any place but <code>customer IS NULL</code>, since the field <code>customer</code> of the orders is replaced by the joined table. Give the table
 another alias. A bare alias of an <code>UNNEST</code> names its element, and is allowed;</li>
 <li>in a query with a join or in a subquery, an unqualified name in an <code>ON</code> clause is an error, since
@@ -3866,9 +3864,9 @@ that has the name of an alias. Name the columns;</li>
 <li>the anti-join, the left rows that have no match, is <code>WHERE v IS NULL</code> on the alias.
 <code>WHERE v.rating IS NULL</code> matches nothing, since the field of an unmatched row is absent and not
 null;</li>
-<li>a <em>correlated</em> subquery, one that reads a column of the row it runs for, cannot sit in a query
-that groups, or in a clause with no stage before it to carry the column, such as the <code>SET</code> of an
-<code>UPDATE</code>;</li>
+<li>a <em>correlated</em> subquery, one that reads a column of the row it runs for, cannot be used in a
+query that groups, or in a clause with no stage before it to carry the column, such as the
+<code>SET</code> of an <code>UPDATE</code>;</li>
 <li><code>EXISTS (SELECT 1 ..)</code> ignores the select list, so an aggregate, <code>GROUP BY</code> or <code>HAVING</code> inside
 <code>EXISTS</code> is refused: it would change which rows exist, and the select list that holds it is not
 evaluated.</li>
@@ -4013,7 +4011,7 @@ element. Put the array in the <code>ON</code> as above.</li>
 <h1 id="writes-and-on-conflict"><a class="header" href="#writes-and-on-conflict">Writes and ON CONFLICT</a></h1>
 <p><code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code> run as <a href="#pipeline-writes">pipeline writes</a>, with <code>execute()</code>
 or <code>execute_in_transaction(..)</code>. <a href="#writes-1">Writes</a> in the SQL overview lists the
-statements and what each runs as. This page holds the rules of each statement.</p>
+statements and what each runs as.</p>
 <h2 id="rules-per-statement"><a class="header" href="#rules-per-statement">Rules per statement</a></h2>
 <ul>
 <li><code>INSERT .. VALUES</code> needs a column list. Each value is a literal or a bound parameter, and each
@@ -4126,9 +4124,9 @@ if let FirestoreSqlOutcome::Indexes(listing) = outcome {
 }
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p><code>query()</code>, its streaming variants and <code>obj()</code> run <code>SELECT</code> and <code>EXPLAIN [ANALYZE] SELECT</code>, and fail
-with <code>InvalidParametersError</code>, before any request, for every other new statement, as they do for a
-write. <code>execute()</code> fails the same way.</p>
+<p><code>query()</code>, its streaming variants and <code>obj()</code> run <code>SELECT</code> and <code>EXPLAIN [ANALYZE] SELECT</code>, and
+<code>execute()</code> runs <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>. Both fail with <code>InvalidParametersError</code>, before
+any request, for every other statement.</p>
 <h2 id="names-scope-and-options"><a class="header" href="#names-scope-and-options">Names, scope and options</a></h2>
 <ul>
 <li>a collection or a collection group is named by its ID. An ID with hyphens or dots goes between
@@ -4327,7 +4325,7 @@ message.</p>
 fail the same way, see <a href="#the-firestore-emulator">The Firestore emulator</a>.
 <code>SHOW COLLECTIONS</code> works on the emulator.</p>
 <h2 id="options-1"><a class="header" href="#options-1">Options</a></h2>
-<p><code>FirestoreSqlOptions</code> apply to the new statements as to a <code>SELECT</code>, see
+<p><code>FirestoreSqlOptions</code> apply to these statements as to a <code>SELECT</code>, see
 <a href="#read-only-options">Read-only options</a>:</p>
 <ul>
 <li><code>FirestoreSqlOptions::new()</code> refuses <code>CREATE</code>, <code>DROP</code> and <code>ALTER COLLECTION</code>. They run after
@@ -4335,7 +4333,7 @@ fail the same way, see <a href="#the-firestore-emulator">The Firestore emulator<
 <code>allow_index_statements</code>, before any request. <code>SHOW INDEXES</code>, <code>SHOW COLLECTIONS</code> and
 <code>EXPLAIN [ANALYZE] SELECT</code> only read, and run without it;</li>
 <li><code>read_only()</code> refuses <code>CREATE</code>, <code>DROP</code> and <code>ALTER COLLECTION</code> even when <code>.allow_index_statements()</code>
-follows it: read-only wins. The error <code>field</code> is <code>read_only</code>. <code>read_only()</code> allows the statements
+follows it. The error <code>field</code> is <code>read_only</code>. <code>read_only()</code> allows the statements
 that only read;</li>
 <li><code>.with_collections([..])</code> applies to every collection ID a statement names. It refuses
 <code>SHOW INDEXES</code> without <code>FROM</code>, and <code>SHOW COLLECTIONS</code>, which list names outside the set, and
@@ -4627,7 +4625,7 @@ test_null: Option&lt;FirestoreInstant&gt;,
 <p><code>FirestoreDocumentId</code> and <code>FirestoreCollectionId</code> are validated newtypes for IDs that arrive from
 outside your process - a request path segment, a JSON body, a runtime-chosen collection name.
 Construct one where the ID enters your system; a <code>/</code>, an empty string, or <code>.</code>/<code>..</code> is rejected
-there instead of silently reaching Firestore or, in the case of a collection name, retargeting the
+there, before it can reach Firestore or, in the case of a collection name, retarget the
 operation at a different collection.</p>
 <pre><code class="language-rust"><span class="boring">use firestore::*;
 </span><span class="boring">fn example() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
@@ -4643,7 +4641,7 @@ a compile error, not a runtime one:</p>
 </span>const USERS: FirestoreCollectionId = FirestoreCollectionId::from_static("users");</code></pre>
 <p>Use <code>from_static</code> for a literal you control, checked at compile time with no <code>Result</code> to handle;
 use <code>new</code> for a value arriving at runtime, which returns a <code>FirestoreResult</code>.</p>
-<p>Both implement <code>AsRef&lt;str&gt;</code>, so a reference drops straight into any call that already takes a
+<p>Both implement <code>AsRef&lt;str&gt;</code>, so a reference can be passed to any call that already takes a
 document or collection ID or name, with no conversion:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
@@ -4662,8 +4660,8 @@ document or collection ID or name, with no conversion:</p>
     .await?;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>Store the validated type in your own structs instead of a bare <code>String</code> to carry the proof along
-with the value; it deserialises through the same validation, so a <code>CreateSession</code> built from an
+<p>Store the validated type in your own structs instead of a bare <code>String</code>, so the value stays
+validated. It deserialises through the same validation, so a <code>CreateSession</code> built from an
 untrusted request body rejects a bad ID before it reaches Firestore:</p>
 <pre><code class="language-rust"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
@@ -4691,8 +4689,8 @@ serde_json = "1"
 <ul>
 <li><strong><code>Tagged</code></strong>, for export and import. It reads back to the same Firestore value, without loss.
 A type that JSON lacks becomes a one-key object, a <em>wrapper</em>, whose key starts with <code>$</code>;</li>
-<li><strong><code>Plain</code></strong>, for display. It is the most readable JSON for each type, and it has no way back: a
-timestamp, a reference and a string look alike.</li>
+<li><strong><code>Plain</code></strong>, for display. It is the most readable JSON for each type, and it does not read back
+to the same value: a timestamp, a reference and a string look alike.</li>
 </ul>
 <div class="table-wrapper">
 <table>
@@ -4722,7 +4720,7 @@ pipelines, see below. The metadata option means nothing for a single value, so
 <p>Write a line of an export with <code>serde_json::to_string(&amp;json)</code> and read one with
 <code>serde_json::from_str::&lt;serde_json::Value&gt;(..)</code>. The deserialising functions read the tagged
 encoding. The plain encoding parses too, but a timestamp and a reference come back as strings,
-since the plain encoding does not tell them from a string; nothing prevents reading one.</p>
+since the plain encoding does not tell them from a string.</p>
 <blockquote>
 <p>Do not turn the JSON into a <code>FirestoreValue</code> with <code>.into()</code>. The conversion serialises the JSON
 as data, so <code>{"$timestamp": "2023-11-14T22:13:20Z"}</code> is stored as a map holding a string. A tagged
@@ -4911,9 +4909,8 @@ writes it. The code is in <code>public.code</code>, a constant of <code>firestor
 up to date when documents change, so updates are propagated across distributed instances
 automatically. A cache can also read its collections again on an interval instead, see
 <a href="#polling-instead-of-listening">Polling instead of listening</a>.</p>
-<p>This avoids reading, and paying for, the same documents repeatedly. It is particularly useful for
-dictionaries, configuration and other data that changes rarely, and can reduce both cost and
-latency noticeably.</p>
+<p>This avoids reading, and paying for, the same documents repeatedly, and can reduce latency. It is
+useful for dictionaries, configuration and other data that changes rarely.</p>
 <p>Caching is opt-in through cargo features:</p>
 <ul>
 <li><code>caching-memory</code> for an in-memory cache, implemented with the
@@ -4971,12 +4968,15 @@ from them;</li>
 </ul>
 <p>Everything else runs on Firestore: arithmetic and string functions, aggregates, <code>distinct</code>,
 search, <code>find_nearest</code>, <code>union</code>, <code>unnest</code>, subqueries and variables, collection groups,
-<code>database()</code>, <code>literals</code>, <code>force_index</code>, raw stages, writes, <code>like</code> and every other function. So
-do Query Explain and a pipeline in a transaction or at a read time. The cache also sends a
-pipeline to Firestore when it meets a value Firestore fails the request on, such as <code>not</code> of a
-string, when a field name is not a simple identifier (letters, digits and underscores, not
-starting with a digit), and when it would have to order arrays, maps, geo points or vectors, in a
-<code>sort</code> or a <code>less_than</code>.</p>
+<code>database()</code>, <code>literals</code>, <code>force_index</code>, raw stages, writes, <code>like</code> and every other function.
+Query Explain and a pipeline in a transaction or at a read time also run on Firestore.</p>
+<p>The cache also sends a pipeline to Firestore:</p>
+<ul>
+<li>when it meets a value Firestore fails the request on, such as <code>not</code> of a string;</li>
+<li>when a field name is not a simple identifier (letters, digits and underscores, not starting
+with a digit);</li>
+<li>when it would have to order arrays, maps, geo points or vectors, in a <code>sort</code> or a <code>less_than</code>.</li>
+</ul>
 <h3 id="what-differs-from-a-pipeline-that-firestore-runs"><a class="header" href="#what-differs-from-a-pipeline-that-firestore-runs">What differs from a pipeline that Firestore runs</a></h3>
 <ul>
 <li>Results are eventually consistent, as for Core reads, see
@@ -5095,8 +5095,8 @@ care about, say so:</p>
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>The listener then watches exactly those documents, so unrelated changes in the collection are never
-streamed to your process or written into the cache, and preloading reads just those IDs. This is
-the shape to reach for with configuration, feature flags and reference data.</p>
+streamed to your process or written into the cache, and preloading reads just those IDs. Use
+this for configuration, feature flags and reference data.</p>
 <p>Such a collection is never listable, whatever its load mode: it holds a chosen subset, so <code>list</code>
 and <code>query</code> would return a partial answer that looks complete.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -5130,7 +5130,7 @@ with no collections at all and populated entirely at runtime.</p>
 <h1 id="choosing-a-cache-mode"><a class="header" href="#choosing-a-cache-mode">Choosing a cache mode</a></h1>
 <ul>
 <li><code>db.read_through_cache(&amp;cache)</code> serves what it can from the cache and goes to Firestore for the
-rest. This is the mode to reach for by default.</li>
+rest. Use this mode by default.</li>
 <li><code>db.read_cached_only(&amp;cache)</code> never contacts Firestore. Reads by ID return <code>None</code> on a miss, and
 requests the cache cannot answer completely return an error.</li>
 </ul>
@@ -5236,8 +5236,8 @@ marker too, and each costs one more download on the next start.</li>
 <p><code>.preloaded_collection(name)</code> picks the appropriate preloading mode for the backend.</p>
 <p>A lazily filled collection holds only the documents that happened to be read through it.
 Answering a <code>list</code> or <code>query</code> from it would return a subset that looks like a complete answer, so
-the library refuses to do so: <code>read_through_cache</code> quietly falls back to Firestore, and
-<code>read_cached_only</code> returns an error naming the collection. If partial results are genuinely
+the library refuses to do so: <code>read_through_cache</code> falls back to Firestore, and
+<code>read_cached_only</code> returns an error naming the collection. If partial results are
 acceptable, opt in with
 <code>.incomplete_collection_policy(FirestoreCacheIncompleteCollectionPolicy::PartialResults)</code>.</p>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -5255,10 +5255,10 @@ listening, see <a href="#polling-instead-of-listening">Polling instead of listen
 the last round of polling read, so a write may take a moment to show up. Do not cache data that
 must be read at strong consistency.
 This holds for pipeline and SQL reads that the cache answers too.</p>
-<p>Firestore also reports how many documents a target matches. When that disagrees with what a
-preloaded collection holds - which means changes were missed, typically deletes that happened while
-the listener was disconnected - the cache drops the collection and has Firestore replay it. The
-count is only compared when it can be trusted: a collection the cache expires entries from, or
+<p>Firestore also reports how many documents a target matches. A different number in a preloaded
+collection means that changes were missed, typically deletes that happened while the listener was
+disconnected. The cache then drops the collection and has Firestore replay it. The count is only
+compared when it can be trusted: a collection the cache expires entries from, or
 fills lazily, is never checked this way.</p>
 <p>When Firestore resets or removes a listener target - after a reconnect, or when a stored resume
 token has expired - the cache drops what it holds for that collection and Firestore replays it.
@@ -5327,8 +5327,7 @@ each kind of index show this form;</li>
 <li>the <em>one-off calls</em> <code>.list()</code>, <code>.create()</code>, <code>.delete()</code> and <code>.update_field()</code> act on one index or
 field and end in <code>.get()</code> or <code>.execute()</code>, see <a href="#one-index-at-a-time">One index at a time</a>.</li>
 </ul>
-<p>This page covers the statement, its runs and its reports. Each kind of index has a page of its
-own:</p>
+<p>Each kind of index has a page of its own:</p>
 <ul>
 <li><a href="#single-field-indexes">Single-field indexes</a>: the automatic indexes and overrides
 of the Standard edition, and the composite index of one field on Enterprise;</li>
@@ -5451,7 +5450,7 @@ override or TTL field on any other group. Several groups need several statements
 function typically runs one per group in turn.</p>
 <p>There is no name prefix for a statement’s own indexes. Firestore’s <code>Index</code> and <code>Field</code> resources
 are server-assigned and carry no label or description, so ownership is expressed entirely by
-which collection group a statement names, never by anything stored on the index itself.</p>
+which collection group a statement names.</p>
 <h2 id="subcollections"><a class="header" href="#subcollections">Subcollections</a></h2>
 <p><code>.collection_group(...)</code> takes a subcollection’s ID the same way it takes a top-level
 collection’s: <code>.collection_group("posts")</code> names every collection anywhere in the database whose
@@ -5520,7 +5519,7 @@ to. A statement owns the collection group, so <code>.prune_undeclared()</code> o
 reaches the indexes of every <code>posts</code> collection in the database.</p>
 <h2 id="removing-what-you-no-longer-declare"><a class="header" href="#removing-what-you-no-longer-declare">Removing what you no longer declare</a></h2>
 <p>By default, an index, override or TTL field Firestore lists for the owned group but this
-statement does not declare is only reported, never touched. Add <code>.prune_undeclared()</code> to also
+statement does not declare is only reported. Add <code>.prune_undeclared()</code> to also
 delete undeclared composite indexes, revert undeclared field overrides to automatic indexing, and
 disable undeclared TTL fields:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
@@ -5535,8 +5534,8 @@ disable undeclared TTL fields:</p>
 </span><span class="boring">}</span></code></pre>
 <p>An undeclared index in state <code>NEEDS_REPAIR</code> is deleted like any other undeclared index once
 pruning is on; Firestore does not exempt it. A <em>declared</em> index matched to a listed
-<code>NEEDS_REPAIR</code> index is different: <code>.sync()</code> only ever reports that one, never deletes or
-recreates it automatically.</p>
+<code>NEEDS_REPAIR</code> index is different: <code>.sync()</code> reports that one and does not delete or recreate it
+automatically.</p>
 <p>A pruning sync sends its deletes last, and only after every index the same sync created has
 finished building, so a replaced index keeps serving queries until the new one can. The sync
 waits for that even without <code>.wait_until_ready(...)</code>, and a composite index build can take
@@ -5560,13 +5559,13 @@ leave alone without <code>.prune_undeclared()</code>.</p>
 <h2 id="running-from-several-instances"><a class="header" href="#running-from-several-instances">Running from several instances</a></h2>
 <p>Several replicas of the same application, such as a Kubernetes deployment’s pods, should not each
 call <code>.sync()</code> on their own. Two replicas racing on the same collection group create, delete and
-revert the same resources at the same time, and during a rolling update old and new replicas
+revert the same resources at the same time. During a rolling update old and new replicas
 declare different indexes, so <code>.prune_undeclared()</code> on both flips indexes back and forth for as
 long as the rollout takes.</p>
 <p>Run <code>.sync()</code> once per release, in two steps. A sync that prunes before the new replicas are up
 deletes an index the still-running old ones query, and their queries fail with
-<code>FAILED_PRECONDITION</code> for as long as the rollout takes. So create and update what the release
-declares before the rollout, without <code>.prune_undeclared()</code>, then prune what it no longer declares
+<code>FAILED_PRECONDITION</code> for as long as the rollout takes. Create and update what the release
+declares before the rollout, without <code>.prune_undeclared()</code>, and prune what it no longer declares
 once the rollout has finished:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use std::time::Duration;
@@ -5609,10 +5608,10 @@ spec:
 </code></pre>
 <p>The pruning hook is the same manifest under a different name, <code>"helm.sh/hook": post-upgrade</code>, and
 <code>--sync-indexes --prune</code> (or whatever flag your binary uses to turn on <code>.prune_undeclared()</code>) in
-<code>args</code>. Run <code>helm upgrade</code> with <code>--wait</code> or <code>--atomic</code> (which implies <code>--wait</code>): Helm’s documented
+<code>args</code>. Run <code>helm upgrade</code> with <code>--wait</code> or <code>--atomic</code> (which implies <code>--wait</code>). Helm’s documented
 install lifecycle waits for the chart’s resources to reach a ready state before running
 <code>post-install</code>, and <code>post-upgrade</code> is documented the same way, “after all resources have been
-upgraded”; without <code>--wait</code>, nothing holds <code>post-upgrade</code> back until the new pods are actually
+upgraded”. Without <code>--wait</code>, nothing holds <code>post-upgrade</code> back until the new pods are
 serving, and pruning at that point can still delete an index one of them still queries. See
 <a href="https://helm.sh/docs/topics/charts_hooks/">Helm’s chart hooks</a> and the
 <a href="https://helm.sh/docs/v3/helm/helm_upgrade/"><code>--wait</code> and <code>--atomic</code> flags on <code>helm upgrade</code></a>.</p>
@@ -5622,13 +5621,13 @@ Kubernetes does not restart or kill it mid build. A Helm hook is only waited for
 pass a longer one (<code>helm upgrade --timeout 35m</code>, or more) alongside an <code>activeDeadlineSeconds</code> in
 the same range, or Helm gives up on the hook long before Kubernetes does.</p>
 <p>A <code>pre-install</code> hook runs before Helm creates any of the chart’s ordinary resources, so the
-<code>serviceAccountName</code> the Job names must already exist by then: give the <code>ServiceAccount</code> its own
+<code>serviceAccountName</code> the Job names must already exist by then. Give the <code>ServiceAccount</code> its own
 <code>pre-install,pre-upgrade</code> hook annotation, at <code>helm.sh/hook-weight: "-1"</code>, a lower weight than the
 create Job’s <code>0</code>, so Helm creates it first.</p>
 <p>Helm’s documented hook ordering also names <code>pre-rollback</code> and <code>post-rollback</code>: <code>pre-rollback</code> runs
-“after templates are rendered, but before any resources are rolled back”, the same shape as
+“after templates are rendered, but before any resources are rolled back”, like
 <code>pre-install</code> and <code>pre-upgrade</code>. Put the create-only Job on <code>pre-rollback</code> too, so the indexes the
-restored release needs exist before its pods come back; Helm’s docs do not say whether a
+restored release needs exist before its pods come back. Helm’s docs do not say whether a
 rollback’s hooks are rendered from the revision being restored or the one currently installed, so
 confirm which one runs in your own cluster before relying on it. Leave the pruning Job off
 <code>post-rollback</code>: a rollback has no record of what the release you are rolling back from declared,
@@ -5640,21 +5639,24 @@ Job under the same fixed name fails a later <code>kubectl apply</code> with an i
 declaration against Firestore, <code>.plan()</code> with <code>.prune_undeclared()</code> at startup is read-only and
 safe from any number of replicas at once: log a warning, or emit a metric, when <code>create_indexes</code>,
 <code>update_fields</code>, <code>enable_ttl</code>, <code>delete_indexes</code>, <code>revert_fields</code> or <code>disable_ttl</code> comes back
-non-empty. <code>unchanged</code>, <code>unchanged_fields</code> and <code>unchanged_ttl</code> are non-empty in the steady state
-and say nothing about drift on their own. Do not wire this into the replica’s readiness probe:
+non-empty. <code>unchanged</code>, <code>unchanged_fields</code> and <code>unchanged_ttl</code> list what already matches, so a
+non-empty value there is not drift. Do not wire this into the replica’s readiness probe:
 after a Helm rollback, or when an old pod restarts once the release job has already run, every
 replica would see the same drift and fail its probe at once.</p>
 <p>The job’s service account needs <code>roles/datastore.indexAdmin</code>, the role <code>.sync()</code> always needs.
 Replicas that only call <code>.plan()</code> need <code>roles/datastore.viewer</code>.</p>
-<p>When two syncs do overlap regardless, index creates and deletes converge on their own: a
-<code>CreateIndex</code> answered <code>ALREADY_EXISTS</code> for an index a fresh listing shows, and a <code>DeleteIndex</code>
-answered <code>NOT_FOUND</code>, both count as done. A field revert Firestore refuses because another writer already reverted it counts as done
-too. One refused while another writer’s revert is still in progress is polled until that revert
-finishes, within this sync’s deadline, and then counts as done. A TTL disable does not get that wait: Firestore reports no in-progress state for a TTL
-field, so a disable refused while another writer’s disable is still running fails. It converges
-only when the other writer’s disable had already finished. A field
-override write or a TTL enable that races another sync’s is not checked against the field’s
-current state either, so it can still fail.</p>
+<p>When two syncs overlap anyway:</p>
+<ul>
+<li>a <code>CreateIndex</code> answered <code>ALREADY_EXISTS</code> for an index a fresh listing shows, and a
+<code>DeleteIndex</code> answered <code>NOT_FOUND</code>, count as done;</li>
+<li>a refused field revert counts as done when another writer already reverted the field. While the
+other writer’s revert is still in progress, the sync polls the field until that revert finishes,
+within its own deadline, and then counts it as done;</li>
+<li>a refused TTL disable counts as done only when the other writer’s disable has already finished.
+Firestore reports no in-progress state for a TTL field, so otherwise it fails;</li>
+<li>a field override write or a TTL enable that races another sync’s is not checked against the
+field’s current state, and can fail.</li>
+</ul>
 <h2 id="the-order-sync-writes-changes-in"><a class="header" href="#the-order-sync-writes-changes-in">The order <code>.sync()</code> writes changes in</a></h2>
 <p><code>.sync()</code> applies one plan in a fixed order, stopping at the first write that fails:</p>
 <ul>
@@ -5705,14 +5707,14 @@ final wait or in a wait between two writes.</p>
 <p>Two writes to the same field resource are never sent back to back: overlapping writes to one field
 are not known to be safe, so the later one waits for the earlier one to reach a terminal state
 first. This applies whenever one sync writes a field override and also enables or disables TTL on
-that same field, and to a TTL move in particular: disabling the old TTL field, then enabling the
-new one, waits for the disable to settle before the enable is sent. Writes to different fields are
+that same field. It applies to a TTL move too: the sync disables the old TTL field and waits for
+the disable to settle before it sends the enable of the new one. Writes to different fields are
 sent back to back, since Firestore accepts that.</p>
 <p>These waits happen even without <code>.wait_until_ready(...)</code>. They end by the sync’s deadline: the
 <code>.wait_until_ready(timeout)</code> timeout when you set one, 30 minutes from the start of the sync
-otherwise, which is long enough for a field override’s own single-field index build. There is no
-separate way to configure that default today.</p>
-<p>A revert can wait the same way for a different sync’s write, not this one’s own: see
+otherwise, which is long enough for a field override’s own single-field index build. That default
+cannot be set separately.</p>
+<p>A revert can wait the same way for a different sync’s write, see
 <a href="#running-from-several-instances">Running from several instances</a>.</p>
 <h2 id="one-index-at-a-time"><a class="header" href="#one-index-at-a-time">One index at a time</a></h2>
 <p><code>.plan()</code> and <code>.sync()</code> reconcile a whole declaration. Four calls under <code>db.fluent().indexes()</code> do
@@ -5768,13 +5770,12 @@ collection group, or of the one that <code>.collection_group(..)</code> names. T
 groups Firestore reserves, such as <code>__default__</code>;</li>
 <li><code>create()</code> starts the build of one index and returns it as Firestore lists it: <code>CREATING</code>, or
 <code>READY</code> after <code>.wait_until_ready(timeout)</code>. The <code>id</code> of the result is the one Firestore assigned.
-Creating an index that exists fails with <code>DataConflictError</code>, as <code>.sync()</code> does not: it counts that
-answer as done when the listing shows the index. <code>.if_not_exists()</code> makes an existing index the
-result instead, in whatever state it has. With a wait, an index that another caller is still
-building is polled until it is no longer <code>CREATING</code>, under the same deadline and retries as a
-build of the call’s own, and one that ends in <code>NEEDS_REPAIR</code> fails with <code>SystemError</code>, code
-<code>INDEX_NEEDS_REPAIR</code>. <code>NEEDS_REPAIR</code> is the state of an index whose last build failed and left no
-operation running;</li>
+Creating an index that exists fails with <code>DataConflictError</code>. <code>.if_not_exists()</code> makes an
+existing index the result instead, in whatever state it has. With a wait, an index that another
+caller is still building is polled until it is no longer <code>CREATING</code>, under the same deadline and
+retries as a build of the call’s own, and one that ends in <code>NEEDS_REPAIR</code> fails with
+<code>SystemError</code>, code <code>INDEX_NEEDS_REPAIR</code>. <code>NEEDS_REPAIR</code> is the state of an index whose last build
+failed and left no operation running;</li>
 <li><code>delete()</code> takes an index by <code>.id(id)</code>, by <code>.collection_group(group).id(id)</code>, or by
 <code>.collection_group(group).index(..)</code>, the definition that <code>create()</code> took, which deletes the one
 listed index it matches, as <code>.sync()</code> matches a declaration. It returns the index as it was listed
@@ -5857,8 +5858,8 @@ listing. Its time counts in the report’s <code>total</code> and in no phase.</
 duration, plus how long listing, applying and, when you waited, waiting each took. <code>Display</code>
 prints it as <code>timings: total &lt;n&gt; ms</code>, followed by <code>, list &lt;n&gt; ms</code>, <code>, apply &lt;n&gt; ms</code> and
 <code>, wait &lt;n&gt; ms</code> for whichever phases ran.</p>
-<p><code>unchanged_ttl</code> reports declared TTL fields that were already active before this sync ran,
-separately from <code>enabled_ttl</code>, which is what this sync itself enabled.</p>
+<p><code>unchanged_ttl</code> reports declared TTL fields that were already active before this sync ran, and
+<code>enabled_ttl</code> those that this sync enabled.</p>
 <h2 id="the-firestore-emulator"><a class="header" href="#the-firestore-emulator">The Firestore emulator</a></h2>
 <p>The emulator serves no Firestore Admin API, whatever its edition. <code>.plan()</code>, <code>.sync()</code>, <code>list()</code>,
 <code>create()</code>, <code>delete()</code> and <code>update_field()</code>, and the SQL index statements, fail with the emulator’s
@@ -5930,14 +5931,14 @@ indexing; list the fields you do want indexed by name alongside it:</p>
 this is how “everything except these fields” is expressed. Composite indexes are unaffected by
 <code>all_fields()</code>.</p>
 <p>There is no database-wide equivalent. A collection-group statement never reaches the
-<code>__default__</code> group’s own <code>*</code> field, so a default applied across every collection group at once is
-deliberately out of reach from this API.</p>
+<code>__default__</code> group’s own <code>*</code> field, so this API cannot apply a default across every collection
+group at once.</p>
 <h3 id="a-field-override-replaces-the-whole-automatic-set"><a class="header" href="#a-field-override-replaces-the-whole-automatic-set">A field override replaces the whole automatic set</a></h3>
 <p>Declaring only <code>.array_contains()</code> on a field Firestore would otherwise also index for equality
 and ordering removes that automatic support: Firestore does not merge an override with its
-defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> always takes the whole set
-to maintain for a field, never one index to add to what is already there. An empty list, or
-<code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
+defaults, and neither does <code>firestore.indexes.json</code>. <code>.indexes([...])</code> takes the whole set of
+indexes to maintain for a field, so list the ones to keep together with a new one. An empty list,
+or <code>.exempt()</code> (the same thing), excludes the field from single-field indexing entirely.</p>
 <h2 id="on-the-enterprise-edition-9"><a class="header" href="#on-the-enterprise-edition-9">On the Enterprise edition</a></h2>
 <p>An Enterprise edition database builds no index on its own: there are no automatic single-field
 indexes, so every index a query needs is one the statement declares. Then:</p>
@@ -6266,10 +6267,10 @@ println!("{result}");
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>The returned <code>FirestoreBulkDeleteResult</code> carries the operation name, the collection groups you
-asked for, and the elapsed time, plus, once you wait for it, the snapshot time Firestore used to
-decide what to delete and document and byte progress; without <code>.wait_until_done(...)</code>, the
-snapshot time and progress stay unset and print as “progress not reported”, never as <code>0/0</code>. It
-implements <code>Display</code>, so printing or logging it directly works with or without a tracing
+asked for and the elapsed time. Once you wait for it, it also carries the snapshot time Firestore
+used to decide what to delete, and document and byte progress. Without <code>.wait_until_done(...)</code>,
+the snapshot time and progress stay unset and print as “progress not reported”, never as <code>0/0</code>. The
+result implements <code>Display</code>, so printing or logging it directly works with or without a tracing
 subscriber.</p>
 <p>The timeout works the same way as for index management’s <code>.wait_until_ready(...)</code>: the last poll
 goes out at the deadline and may take up to 10 seconds to answer, or the whole timeout if that is
@@ -6284,8 +6285,8 @@ nesting a <code>Firestore Bulk Delete Wait</code> child span when you wait. An e
 Firestore reported the bulk delete's snapshot time. snapshot_time=2026-09-26T19:50:00Z
 Operation reached a terminal state. action="bulk_delete" polls=3
 </code></pre>
-<p>The third line comes from the same wait every long-running admin operation polls through, index
-sync included, which is why it names the operation generically rather than as a bulk delete.</p>
+<p>The message of the third line is generic because every long-running admin operation, index sync
+included, polls through the same wait.</p>
 <p>A bulk delete is an operation that Firestore runs in the background, and it takes time even for a
 few documents, from about ten seconds to about a minute. The time grows with the data, so set the
 wait timeout well above that.</p>

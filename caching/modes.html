@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -181,7 +181,7 @@
                         <h1 id="choosing-a-cache-mode"><a class="header" href="#choosing-a-cache-mode">Choosing a cache mode</a></h1>
 <ul>
 <li><code>db.read_through_cache(&amp;cache)</code> serves what it can from the cache and goes to Firestore for the
-rest. This is the mode to reach for by default.</li>
+rest. Use this mode by default.</li>
 <li><code>db.read_cached_only(&amp;cache)</code> never contacts Firestore. Reads by ID return <code>None</code> on a miss, and
 requests the cache cannot answer completely return an error.</li>
 </ul>

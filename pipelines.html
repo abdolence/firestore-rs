@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -358,8 +358,8 @@ aliased ones starts its plain field with <code>FirestoreSelection::from(..)</cod
 <h2 id="sorting-and-paging"><a class="header" href="#sorting-and-paging">Sorting and paging</a></h2>
 <p><code>.sort()</code> takes a list of orderings, <code>e.field(..).asc()</code> or <code>.desc()</code>. <code>.limit(n)</code> keeps the
 first <code>n</code> documents and <code>.offset(n)</code> skips the first <code>n</code>. They are stages, so their position
-matters: a <code>limit</code> before a <code>sort</code> limits the documents first and sorts what is left, which is
-not what the same two calls mean in Core.</p>
+matters: a <code>limit</code> before a <code>sort</code> limits the documents first and sorts what is left. In Core,
+<code>limit</code> always applies to the ordered results.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
 </span>let page = db

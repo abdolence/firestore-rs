@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -180,9 +180,7 @@
                     <main>
                         <h1 id="query-and-write-semantics"><a class="header" href="#query-and-write-semantics">Query and write semantics</a></h1>
 <p>A <a href="../pipelines.html">pipeline</a> runs with Firestore’s pipeline semantics, and a <a href="../sql.html">SQL</a>
-statement runs as a pipeline, so it keeps them too. A Core query has semantics of its own. This
-page lists where the two differ, and where the pipeline semantics differ from what a SQL database
-does.</p>
+statement runs as a pipeline, so it keeps them too. A Core query has semantics of its own.</p>
 <h2 id="null-and-absent"><a class="header" href="#null-and-absent">Null and absent</a></h2>
 <p>A document either has a field, holding a value that can be null, or lacks it. SQL has no absent
 field: the column holds <code>NULL</code>. A Core filter or <code>order_by</code> on a field never returns a document
@@ -268,8 +266,8 @@ reference. <code>__name__</code> in <code>INSERT</code> takes an ID or a path, s
 </ul>
 <h2 id="stage-order"><a class="header" href="#stage-order">Stage order</a></h2>
 <p>The stages of a pipeline run in the order they are written. A <code>limit</code> before a <code>sort</code> limits the
-documents first and sorts what is left, which is not what the same two calls mean in a Core query,
-where <code>limit</code> always applies to the ordered results.</p>
+documents first and sorts what is left. In a Core query, <code>limit</code> always applies to the ordered
+results.</p>
 <h2 id="order-without-a-sort"><a class="header" href="#order-without-a-sort">Order without a sort</a></h2>
 <ul>
 <li>a pipeline without a <code>sort</code> returns its documents in an order of its own;</li>

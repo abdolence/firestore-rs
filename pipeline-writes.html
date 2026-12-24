@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -270,7 +270,7 @@ database; pipeline and SQL writes need Enterprise.</p>
 </table>
 </div>
 <p>Only an <code>update</code> pipeline and an <code>UPDATE</code> statement select stored documents and write what they
-select, so a document that does not exist is not there to write. Core’s <code>update()</code> names the
+select, so they write nothing for a document that does not exist. Core’s <code>update()</code> names the
 document by its ID, and creates it unless a precondition says otherwise.</p>
 <p>These are Firestore’s semantics, and the library adds no rule of its own. A Core <code>update()</code> goes to
 Firestore as an update <code>Write</code> of a commit, which creates a missing document unless an <code>exists</code>

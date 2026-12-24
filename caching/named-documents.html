@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -194,8 +194,8 @@ care about, say so:</p>
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <p>The listener then watches exactly those documents, so unrelated changes in the collection are never
-streamed to your process or written into the cache, and preloading reads just those IDs. This is
-the shape to reach for with configuration, feature flags and reference data.</p>
+streamed to your process or written into the cache, and preloading reads just those IDs. Use
+this for configuration, feature flags and reference data.</p>
 <p>Such a collection is never listable, whatever its load mode: it holds a chosen subset, so <code>list</code>
 and <code>query</code> would return a partial answer that looks complete.</p>
 

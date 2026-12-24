@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -182,7 +182,7 @@
 <p><code>FirestoreDocumentId</code> and <code>FirestoreCollectionId</code> are validated newtypes for IDs that arrive from
 outside your process - a request path segment, a JSON body, a runtime-chosen collection name.
 Construct one where the ID enters your system; a <code>/</code>, an empty string, or <code>.</code>/<code>..</code> is rejected
-there instead of silently reaching Firestore or, in the case of a collection name, retargeting the
+there, before it can reach Firestore or, in the case of a collection name, retarget the
 operation at a different collection.</p>
 <pre><code class="language-rust"><span class="boring">use firestore::*;
 </span><span class="boring">fn example() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
@@ -198,7 +198,7 @@ a compile error, not a runtime one:</p>
 </span>const USERS: FirestoreCollectionId = FirestoreCollectionId::from_static("users");</code></pre>
 <p>Use <code>from_static</code> for a literal you control, checked at compile time with no <code>Result</code> to handle;
 use <code>new</code> for a value arriving at runtime, which returns a <code>FirestoreResult</code>.</p>
-<p>Both implement <code>AsRef&lt;str&gt;</code>, so a reference drops straight into any call that already takes a
+<p>Both implement <code>AsRef&lt;str&gt;</code>, so a reference can be passed to any call that already takes a
 document or collection ID or name, with no conversion:</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
@@ -217,8 +217,8 @@ document or collection ID or name, with no conversion:</p>
     .await?;
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p>Store the validated type in your own structs instead of a bare <code>String</code> to carry the proof along
-with the value; it deserialises through the same validation, so a <code>CreateSession</code> built from an
+<p>Store the validated type in your own structs instead of a bare <code>String</code>, so the value stays
+validated. It deserialises through the same validation, so a <code>CreateSession</code> built from an
 untrusted request body rejects a bad ID before it reaches Firestore:</p>
 <pre><code class="language-rust"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -298,8 +298,7 @@ can stand, and it cannot name a collection, a field or a source: <code>collectio
 </span><span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
 <h2 id="injection"><a class="header" href="#injection">Injection</a></h2>
-<p>A parameter value never enters the SQL text, so it cannot change what the statement does. This
-holds for every value that is bound.</p>
+<p>A parameter value never enters the SQL text, so it cannot change what the statement does.</p>
 <p>Be aware of what a parameter does not cover:</p>
 <ul>
 <li><strong>Collection and field names must never come from input.</strong> Building them into the text with
@@ -344,7 +343,7 @@ from outside the program:</p>
 <code>DROP</code> and <code>ALTER COLLECTION</code>. It allows <code>SELECT</code>, <code>SHOW</code> and <code>EXPLAIN [ANALYZE] SELECT</code>, which
 only read;</li>
 <li><code>.allow_index_statements()</code> allows <code>CREATE INDEX</code>, <code>DROP INDEX</code> and <code>ALTER COLLECTION</code>, which
-<code>new()</code> refuses. <code>read_only()</code> still refuses them after it: read-only wins;</li>
+<code>new()</code> refuses. It has no effect on <code>read_only()</code> options, which still refuse them;</li>
 <li><code>.refuse_collection_groups()</code> refuses <code>collection_group(..)</code>, which reads every collection with
 that ID under any document;</li>
 <li><code>.with_collections([BOOKS, REVIEWS])</code> allows only these <code>FirestoreCollectionId</code>s, wherever the
@@ -393,9 +392,9 @@ statement that filters on an unindexed field scans the collection, as a pipeline
 <p><a href="./sql/reads.html">Reads, joins and subqueries</a> lists the sources a <code>FROM</code> clause names, reads by
 ID, the supported and refused constructs, search, and joins and subqueries with their cost.</p>
 <h2 id="semantics"><a class="header" href="#semantics">Semantics</a></h2>
-<p>A SQL statement keeps Firestore’s semantics, because it runs as a pipeline. Where that differs
-from what a SQL database does, and from a Core query, is listed in one table for pipelines and SQL:
-<a href="./editions/semantics.html">Query and write semantics</a>. The main cases:</p>
+<p>A SQL statement keeps Firestore’s semantics, because it runs as a pipeline.
+<a href="./editions/semantics.html">Query and write semantics</a> lists, in one table for pipelines and SQL,
+where they differ from those of a SQL database and of a Core query. The main cases:</p>
 <ul>
 <li><code>v IS NULL</code> matches null only, and a document that lacks <code>v</code> does not match;</li>
 <li><code>v != 1</code> matches null and absent too;</li>

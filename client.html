@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -262,7 +262,7 @@ project with the ID, edition, type and location of each. <code>database.id.to_st
 not exist included. The type is what Firestore reports, Firestore native mode or Datastore
 mode, and is left out when Firestore reports none. Deleted databases are left out. When Firestore
 cannot reach a location, the listing names it in <code>unreachable</code> and still lists the databases of
-the other locations, so a caller that treats the listing as complete reads <code>unreachable</code> too. The
+the other locations, so check <code>unreachable</code> before treating the listing as complete. The
 emulator does not serve the Admin API, so the call fails there with <code>UNIMPLEMENTED</code>.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">async fn example(db: FirestoreDb) -&gt; FirestoreResult&lt;()&gt; {

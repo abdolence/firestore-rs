@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -196,8 +196,8 @@ marker too, and each costs one more download on the next start.</li>
 <p><code>.preloaded_collection(name)</code> picks the appropriate preloading mode for the backend.</p>
 <p>A lazily filled collection holds only the documents that happened to be read through it.
 Answering a <code>list</code> or <code>query</code> from it would return a subset that looks like a complete answer, so
-the library refuses to do so: <code>read_through_cache</code> quietly falls back to Firestore, and
-<code>read_cached_only</code> returns an error naming the collection. If partial results are genuinely
+the library refuses to do so: <code>read_through_cache</code> falls back to Firestore, and
+<code>read_cached_only</code> returns an error naming the collection. If partial results are
 acceptable, opt in with
 <code>.incomplete_collection_policy(FirestoreCacheIncompleteCollectionPolicy::PartialResults)</code>.</p>
 

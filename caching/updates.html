@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -192,10 +192,10 @@ listening, see <a href="./polling.html">Polling instead of listening</a>;</li>
 the last round of polling read, so a write may take a moment to show up. Do not cache data that
 must be read at strong consistency.
 This holds for pipeline and SQL reads that the cache answers too.</p>
-<p>Firestore also reports how many documents a target matches. When that disagrees with what a
-preloaded collection holds - which means changes were missed, typically deletes that happened while
-the listener was disconnected - the cache drops the collection and has Firestore replay it. The
-count is only compared when it can be trusted: a collection the cache expires entries from, or
+<p>Firestore also reports how many documents a target matches. A different number in a preloaded
+collection means that changes were missed, typically deletes that happened while the listener was
+disconnected. The cache then drops the collection and has Firestore replay it. The count is only
+compared when it can be trusted: a collection the cache expires entries from, or
 fills lazily, is never checked this way.</p>
 <p>When Firestore resets or removes a listener target - after a reconnect, or when a stored resume
 token has expired - the cache drops what it holds for that collection and Firestore replays it.

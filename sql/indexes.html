@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "../searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -223,9 +223,9 @@ if let FirestoreSqlOutcome::Indexes(listing) = outcome {
 }
 <span class="boring">Ok(())
 </span><span class="boring">}</span></code></pre>
-<p><code>query()</code>, its streaming variants and <code>obj()</code> run <code>SELECT</code> and <code>EXPLAIN [ANALYZE] SELECT</code>, and fail
-with <code>InvalidParametersError</code>, before any request, for every other new statement, as they do for a
-write. <code>execute()</code> fails the same way.</p>
+<p><code>query()</code>, its streaming variants and <code>obj()</code> run <code>SELECT</code> and <code>EXPLAIN [ANALYZE] SELECT</code>, and
+<code>execute()</code> runs <code>INSERT</code>, <code>UPDATE</code> and <code>DELETE</code>. Both fail with <code>InvalidParametersError</code>, before
+any request, for every other statement.</p>
 <h2 id="names-scope-and-options"><a class="header" href="#names-scope-and-options">Names, scope and options</a></h2>
 <ul>
 <li>a collection or a collection group is named by its ID. An ID with hyphens or dots goes between
@@ -424,7 +424,7 @@ message.</p>
 fail the same way, see <a href="../index-management.html#the-firestore-emulator">The Firestore emulator</a>.
 <code>SHOW COLLECTIONS</code> works on the emulator.</p>
 <h2 id="options"><a class="header" href="#options">Options</a></h2>
-<p><code>FirestoreSqlOptions</code> apply to the new statements as to a <code>SELECT</code>, see
+<p><code>FirestoreSqlOptions</code> apply to these statements as to a <code>SELECT</code>, see
 <a href="../sql.html#read-only-options">Read-only options</a>:</p>
 <ul>
 <li><code>FirestoreSqlOptions::new()</code> refuses <code>CREATE</code>, <code>DROP</code> and <code>ALTER COLLECTION</code>. They run after
@@ -432,7 +432,7 @@ fail the same way, see <a href="../index-management.html#the-firestore-emulator"
 <code>allow_index_statements</code>, before any request. <code>SHOW INDEXES</code>, <code>SHOW COLLECTIONS</code> and
 <code>EXPLAIN [ANALYZE] SELECT</code> only read, and run without it;</li>
 <li><code>read_only()</code> refuses <code>CREATE</code>, <code>DROP</code> and <code>ALTER COLLECTION</code> even when <code>.allow_index_statements()</code>
-follows it: read-only wins. The error <code>field</code> is <code>read_only</code>. <code>read_only()</code> allows the statements
+follows it. The error <code>field</code> is <code>read_only</code>. <code>read_only()</code> allows the statements
 that only read;</li>
 <li><code>.with_collections([..])</code> applies to every collection ID a statement names. It refuses
 <code>SHOW INDEXES</code> without <code>FROM</code>, and <code>SHOW COLLECTIONS</code>, which list names outside the set, and

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -194,8 +194,8 @@ serde_json = "1"
 <ul>
 <li><strong><code>Tagged</code></strong>, for export and import. It reads back to the same Firestore value, without loss.
 A type that JSON lacks becomes a one-key object, a <em>wrapper</em>, whose key starts with <code>$</code>;</li>
-<li><strong><code>Plain</code></strong>, for display. It is the most readable JSON for each type, and it has no way back: a
-timestamp, a reference and a string look alike.</li>
+<li><strong><code>Plain</code></strong>, for display. It is the most readable JSON for each type, and it does not read back
+to the same value: a timestamp, a reference and a string look alike.</li>
 </ul>
 <div class="table-wrapper">
 <table>
@@ -225,7 +225,7 @@ pipelines, see below. The metadata option means nothing for a single value, so
 <p>Write a line of an export with <code>serde_json::to_string(&amp;json)</code> and read one with
 <code>serde_json::from_str::&lt;serde_json::Value&gt;(..)</code>. The deserialising functions read the tagged
 encoding. The plain encoding parses too, but a timestamp and a reference come back as strings,
-since the plain encoding does not tell them from a string; nothing prevents reading one.</p>
+since the plain encoding does not tell them from a string.</p>
 <blockquote>
 <p>Do not turn the JSON into a <code>FirestoreValue</code> with <code>.into()</code>. The conversion serialises the JSON
 as data, so <code>{"$timestamp": "2023-11-14T22:13:20Z"}</code> is stored as a map holding a string. A tagged

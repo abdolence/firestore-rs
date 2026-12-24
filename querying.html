@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-a7725bb1.js";
+            window.path_to_searchindex_js = "searchindex-1074fe62.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -286,8 +286,8 @@ and <code>None</code> is dropped:</p>
 <p>Each call to <code>.order()</code> replaces any ordering set by a previous call; it does not add to it. An
 empty result (every entry conditional and every condition false) clears the ordering entirely.</p>
 <p>If the query also uses <code>start_at</code>/<code>end_at</code>, the cursor’s value count must match the number of
-ordered fields - this is not enforced by the library, so a mismatch is a runtime error from
-Firestore rather than a compile-time one.</p>
+ordered fields. The library does not check this, so a mismatch is an error from Firestore at
+run time.</p>
 <p><code>.order_by([(path!(..), FirestoreQueryDirection::Descending)])</code> still works but is deprecated in
 favour of <code>.order()</code>.</p>
 <h2 id="on-the-enterprise-edition"><a class="header" href="#on-the-enterprise-edition">On the Enterprise edition</a></h2>
