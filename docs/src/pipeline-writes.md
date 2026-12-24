@@ -69,7 +69,7 @@ database too, and it can be buffered in a transaction. What a pipeline write cos
 - it returns a count and not the documents;
 - an atomic write has size limits, see [Write limits](#write-limits);
 - the library never retries it, see [Retries and listeners](#retries-and-listeners);
-- a transaction takes pipeline writes or buffered writes, not both, see
+- one transaction cannot mix pipeline writes and buffered writes, see
   [Writes in a transaction](#writes-in-a-transaction).
 
 ## Choosing a write
@@ -263,8 +263,8 @@ Firestore sets these rules for a transaction that holds a pipeline write:
 
 - every read comes before the first pipeline write; Firestore fails a read after it with
   `FAILED_PRECONDITION`;
-- a transaction takes pipeline writes or buffered writes, not both: Firestore rejects a commit
-  that mixes them;
+- a transaction takes pipeline writes or buffered writes: Firestore rejects a commit that mixes
+  them;
 - a write cannot run at a read time, and `execute()` or `.atomic().execute()` on a `db` that is
   bound to a transaction or a read time fails with `InvalidParametersError`; use
   `execute_in_transaction` inside the transaction.

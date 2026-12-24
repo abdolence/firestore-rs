@@ -33,7 +33,7 @@ returns the documents Firestore returns, in the order Firestore returns them:
 - **order and range filters on every type.** `<`, `<=`, `>`, `>=`, `order_by` and cursors follow
   Firestore's order of types (null, booleans, numbers, timestamps, strings, bytes, references, geo
   points, arrays, vectors, maps) and its order within each type. A range filter matches values of
-  its own type only, and never NaN;
+  its own type only, and it never matches NaN;
 - **several `order_by` fields.** The first field that differs decides. Ties end on the document
   name, in the direction of the last field. A document that lacks an `order_by` field is not
   returned, as in Firestore;

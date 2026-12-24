@@ -59,9 +59,9 @@ Whether a field is stored as null or left absent is decided when it is written, 
 A condition earlier in the same `AND` that excludes the other types avoids the failure: with
 `k IN ('pct', 'pcx') AND v LIKE '100%'`, the `LIKE` runs only on strings.
 
-A Core range filter matches values of its own type only, and never NaN. A Core `order_by` over
-mixed types follows Firestore's order of types: null, booleans, numbers, timestamps, strings,
-bytes, references, geo points, arrays, vectors and maps.
+A Core range filter matches values of its own type only, and it never matches NaN. A Core
+`order_by` over mixed types follows Firestore's order of types: null, booleans, numbers, timestamps,
+strings, bytes, references, geo points, arrays, vectors and maps.
 
 ## Numbers
 

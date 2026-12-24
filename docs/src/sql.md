@@ -203,8 +203,9 @@ from outside the program:
   `documents(..)`. It refuses `database()` too, and `SHOW COLLECTIONS` and `SHOW INDEXES` without
   `FROM`, which list names outside the set;
 - `.with_max_rows(1_000)` returns at most that many rows: the `LIMIT` is lowered to it, or one is
-  added. The cap counts the rows returned, not the rows read: an `OFFSET` still reads the rows it
-  skips, and `ARRAY_AGG(..)` or `ARRAY(SELECT ..)` puts a whole collection into one row;
+  added. The cap counts the rows returned and places no limit on the rows read: an `OFFSET` still
+  reads the rows it skips, and `ARRAY_AGG(..)` or `ARRAY(SELECT ..)` puts a whole collection into
+  one row;
 - `.allow_subqueries()` allows joins and subqueries, see
   [Joins and subqueries](./sql/reads.md#joins-and-subqueries).
 

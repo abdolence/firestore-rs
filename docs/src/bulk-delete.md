@@ -83,9 +83,9 @@ println!("{result}");
 The returned `FirestoreBulkDeleteResult` carries the operation name, the collection groups you
 asked for and the elapsed time. Once you wait for it, it also carries the snapshot time Firestore
 used to decide what to delete, and document and byte progress. Without `.wait_until_done(...)`,
-the snapshot time and progress stay unset and print as "progress not reported", never as `0/0`. The
-result implements `Display`, so printing or logging it directly works with or without a tracing
-subscriber.
+the snapshot time and progress stay unset and print as "progress not reported". Unset progress is
+never shown as `0/0`. The result implements `Display`, so printing or logging it directly works
+with or without a tracing subscriber.
 
 The timeout works the same way as for index management's `.wait_until_ready(...)`: the last poll
 goes out at the deadline and may take up to 10 seconds to answer, or the whole timeout if that is

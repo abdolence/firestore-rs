@@ -121,7 +121,7 @@ The kind of index sets what a column can be:
 | `CREATE SEARCH INDEX` | a bare field, which is a text field, or a field with `GEO` | `text_language`, `text_language_override_field_path` |
 | `CREATE VECTOR INDEX` | ordinary columns, and the vector field last, written bare | `dimension`, which is required, and `density` |
 
-- a column takes a direction or a mode, never both;
+- a column cannot take both a direction and a mode;
 - the options of a search index are those of
   [Search indexes](../index-management/search.md). The *density* of an index says which documents it
   holds an entry for, see [Density](../index-management/density.md). A *unique*

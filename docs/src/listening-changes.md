@@ -133,7 +133,7 @@ It is off by default. When set:
 - the time counts from when the stream is open, so a connect that never gets that far is not
   covered;
 - the time counts only while at least one target on the stream waits for an answer from Firestore,
-  not while every target waits to be added back after the retry delay;
+  so no time counts while every target waits to be added back after the retry delay;
 - the time starts again once the callback and the token storage have handled each response;
 - on expiry the listener waits the retry delay and reconnects, adding every target back with its
   stored resume token. Changes after the last stored token may be delivered again, as after any

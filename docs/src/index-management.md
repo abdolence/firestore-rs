@@ -578,7 +578,7 @@ Failures the library finds itself carry a code in the error. The codes are the c
 
 Field paths compare in one spelling, so `` `expires_at` `` and `expires_at`, or `` a.`b` `` and
 `` `a`.b ``, are the same field. A segment needs backticks only when it is not a plain identifier
-(letters, digits and `_`, not starting with a digit).
+(letters, digits and `_`, with no leading digit).
 
 ## Unrecognised items
 
@@ -586,9 +586,9 @@ Firestore can list index or field shapes this crate's domain model has no repres
 search field configured other than as one text or geo spec, a MongoDB-compat or Datastore-mode
 API scope, a `COLLECTION_RECURSIVE` query scope, an unspecified field order, or a multikey or
 sharded index. These are
-reported in `unrecognised`, with the reason, and never proposed for deletion or reversion, even
-with `.prune_undeclared()` set, since the plan cannot know that removing them is what the
-declaration intends.
+reported in `unrecognised`, with the reason. None of them is ever proposed for deletion or
+reversion, even with `.prune_undeclared()` set, since the plan cannot know that removing them is
+what the declaration intends.
 
 ## Logs and spans
 

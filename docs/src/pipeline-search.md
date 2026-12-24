@@ -155,7 +155,7 @@ A `.filter(..)` after the search narrows its matches.
 A search runs only against search indexes:
 
 - a text search needs a *text index* on the fields it searches, and Firestore searches all of the
-  indexed text fields of the collection, never one by name;
+  indexed text fields of the collection. A search cannot name one field to look in;
 - a geo search needs a *geo index* on the geo point field;
 - one index can hold text fields and geo fields together, and mixing search fields with ordinary
   ones is rejected;

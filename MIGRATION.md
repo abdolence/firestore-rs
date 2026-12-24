@@ -483,7 +483,7 @@ builder are unaffected.
 ### Listen builder `retry_delay` removed
 
 `FirestoreDocChangesListenerInitBuilder::retry_delay` is removed. The setter stored a delay that `add_target`
-never read, so it had no effect. The retry delay belongs to the listener, not to a target: set it with
+never read, so it had no effect. The retry delay is one setting for the whole listener: set it with
 `FirestoreListenerParams::with_retry_delay` and create the listener with `create_listener_with_params`.
 
 ```rust,ignore

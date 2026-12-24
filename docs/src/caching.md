@@ -78,8 +78,8 @@ Query Explain and a pipeline in a transaction or at a read time also run on Fire
 The cache also sends a pipeline to Firestore:
 
 - when it meets a value Firestore fails the request on, such as `not` of a string;
-- when a field name is not a simple identifier (letters, digits and underscores, not starting
-  with a digit);
+- when a field name is not a simple identifier (letters, digits and underscores, with no leading
+  digit);
 - when it would have to order arrays, maps, geo points or vectors, in a `sort` or a `less_than`.
 
 ### What differs from a pipeline that Firestore runs

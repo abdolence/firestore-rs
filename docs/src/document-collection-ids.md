@@ -18,7 +18,7 @@ let collection = FirestoreCollectionId::new("users")?;
 
 A name known up front - the sort of thing you would today write as `const NAME: &str = "..."` -
 can be declared as a validated `const` or `static` with `from_static`. An invalid literal there is
-a compile error, not a runtime one:
+a compile error:
 
 ```rust
 # use firestore::*;

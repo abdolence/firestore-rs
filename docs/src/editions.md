@@ -5,7 +5,7 @@ some features need Enterprise. Every page of this book applies to both editions,
 or its part of the book, names one edition, or a section "On the Enterprise edition"
 lists what differs.
 
-The edition belongs to a database, not to the project: one project can hold databases of both
+The edition belongs to a database: one project can hold databases of both
 editions, and the client picks one by its ID, see
 [Client instance and lifecycle](./client.md#multiple-databases).
 
