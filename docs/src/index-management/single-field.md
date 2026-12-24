@@ -42,16 +42,16 @@ this is how "everything except these fields" is expressed. Composite indexes are
 `all_fields()`.
 
 There is no database-wide equivalent. A collection-group statement never reaches the
-`__default__` group's own `*` field, so a default applied across every collection group at once is
-deliberately out of reach from this API.
+`__default__` group's own `*` field, so this API cannot apply a default across every collection
+group at once.
 
 ### A field override replaces the whole automatic set
 
 Declaring only `.array_contains()` on a field Firestore would otherwise also index for equality
 and ordering removes that automatic support: Firestore does not merge an override with its
-defaults, and neither does `firestore.indexes.json`. `.indexes([...])` always takes the whole set
-to maintain for a field, never one index to add to what is already there. An empty list, or
-`.exempt()` (the same thing), excludes the field from single-field indexing entirely.
+defaults, and neither does `firestore.indexes.json`. `.indexes([...])` takes the whole set of
+indexes to maintain for a field, so list the ones to keep together with a new one. An empty list,
+or `.exempt()` (the same thing), excludes the field from single-field indexing entirely.
 
 ## On the Enterprise edition
 

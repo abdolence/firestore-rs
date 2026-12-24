@@ -46,7 +46,8 @@ SQL is for text that the program does not write:
 - statements kept in configuration or in files;
 - statements an LLM agent writes, which run with the
   [read-only options](../sql.md#read-only-options);
-- queries ported from a SQL database, where `JOIN` and `GROUP BY` read faster than the builder.
+- queries ported from a SQL database, where `JOIN` and `GROUP BY` are easier to read than the
+  builder calls.
 
 ## Checking the plan before production
 

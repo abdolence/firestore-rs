@@ -1,7 +1,7 @@
 # Choosing a cache mode
 
 - `db.read_through_cache(&cache)` serves what it can from the cache and goes to Firestore for the
-  rest. This is the mode to reach for by default.
+  rest. Use this mode by default.
 - `db.read_cached_only(&cache)` never contacts Firestore. Reads by ID return `None` on a miss, and
   requests the cache cannot answer completely return an error.
 

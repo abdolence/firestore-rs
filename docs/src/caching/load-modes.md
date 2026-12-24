@@ -17,7 +17,7 @@
 
 A lazily filled collection holds only the documents that happened to be read through it.
 Answering a `list` or `query` from it would return a subset that looks like a complete answer, so
-the library refuses to do so: `read_through_cache` quietly falls back to Firestore, and
-`read_cached_only` returns an error naming the collection. If partial results are genuinely
+the library refuses to do so: `read_through_cache` falls back to Firestore, and
+`read_cached_only` returns an error naming the collection. If partial results are
 acceptable, opt in with
 `.incomplete_collection_policy(FirestoreCacheIncompleteCollectionPolicy::PartialResults)`.

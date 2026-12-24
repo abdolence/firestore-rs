@@ -11,7 +11,7 @@ Library provides a simple API for Google Firestore based on the official gRPC AP
 - Support for:
     - Querying/streaming docs/objects;
     - Listing documents/objects (`stream_all` follows the page tokens for you);
-    - Listening changes from Firestore, with targets added and removed on a running listener and an opt-in idle reset for silent streams;
+    - Listening changes from Firestore: targets can be added and removed while the listener runs, and an optional idle timeout reconnects a silent stream;
     - Transactions;
     - Aggregated queries: count, sum, avg;
     - Streaming batch writes with automatic throttling to stay under the Firestore write rate limits;
@@ -43,7 +43,8 @@ Library provides a simple API for Google Firestore based on the official gRPC AP
     - Persistent cache;
 - Declarative index management behind an opt-in `admin` feature: composite indexes (including
   one-field, unique and sparse ones), vector indexes, text and geo search indexes, single-field
-  overrides and TTL policy, planned and synced with one call, following the edition of the database;
+  overrides and TTL policy, previewed with `.plan()` and applied with `.sync()` on both editions,
+  each with the index kinds it supports;
 - Bulk delete behind the same `admin` feature: removes every document in named collection groups,
   at any depth across the whole database, in the background;
 - Listing the databases of a project with the edition, type and location of each, behind the same `admin`

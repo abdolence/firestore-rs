@@ -13,10 +13,10 @@ the last round of polling read, so a write may take a moment to show up. Do not 
 must be read at strong consistency.
 This holds for pipeline and SQL reads that the cache answers too.
 
-Firestore also reports how many documents a target matches. When that disagrees with what a
-preloaded collection holds - which means changes were missed, typically deletes that happened while
-the listener was disconnected - the cache drops the collection and has Firestore replay it. The
-count is only compared when it can be trusted: a collection the cache expires entries from, or
+Firestore also reports how many documents a target matches. A different number in a preloaded
+collection means that changes were missed, typically deletes that happened while the listener was
+disconnected. The cache then drops the collection and has Firestore replay it. The count is only
+compared when it can be trusted: a collection the cache expires entries from, or
 fills lazily, is never checked this way.
 
 When Firestore resets or removes a listener target - after a reconnect, or when a stored resume

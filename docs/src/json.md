@@ -19,8 +19,8 @@ The functions write two encodings, chosen with `FirestoreJsonEncoding`:
 
 - **`Tagged`**, for export and import. It reads back to the same Firestore value, without loss.
   A type that JSON lacks becomes a one-key object, a *wrapper*, whose key starts with `$`;
-- **`Plain`**, for display. It is the most readable JSON for each type, and it has no way back: a
-  timestamp, a reference and a string look alike.
+- **`Plain`**, for display. It is the most readable JSON for each type, and it does not read back
+  to the same value: a timestamp, a reference and a string look alike.
 
 | Function | Result |
 |---|---|
@@ -50,7 +50,7 @@ pipelines, see below. The metadata option means nothing for a single value, so
 Write a line of an export with `serde_json::to_string(&json)` and read one with
 `serde_json::from_str::<serde_json::Value>(..)`. The deserialising functions read the tagged
 encoding. The plain encoding parses too, but a timestamp and a reference come back as strings,
-since the plain encoding does not tell them from a string; nothing prevents reading one.
+since the plain encoding does not tell them from a string.
 
 > Do not turn the JSON into a `FirestoreValue` with `.into()`. The conversion serialises the JSON
 > as data, so `{"$timestamp": "2023-11-14T22:13:20Z"}` is stored as a map holding a string. A tagged

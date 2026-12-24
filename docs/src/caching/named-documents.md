@@ -19,8 +19,8 @@ let cache = FirestoreCache::memory(&db)
 ```
 
 The listener then watches exactly those documents, so unrelated changes in the collection are never
-streamed to your process or written into the cache, and preloading reads just those IDs. This is
-the shape to reach for with configuration, feature flags and reference data.
+streamed to your process or written into the cache, and preloading reads just those IDs. Use
+this for configuration, feature flags and reference data.
 
 Such a collection is never listable, whatever its load mode: it holds a chosen subset, so `list`
 and `query` would return a partial answer that looks complete.

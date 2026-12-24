@@ -104,7 +104,7 @@ project with the ID, edition, type and location of each. `database.id.to_string(
 not exist included. The type is what Firestore reports, Firestore native mode or Datastore
 mode, and is left out when Firestore reports none. Deleted databases are left out. When Firestore
 cannot reach a location, the listing names it in `unreachable` and still lists the databases of
-the other locations, so a caller that treats the listing as complete reads `unreachable` too. The
+the other locations, so check `unreachable` before treating the listing as complete. The
 emulator does not serve the Admin API, so the call fails there with `UNIMPLEMENTED`.
 
 ```rust,no_run

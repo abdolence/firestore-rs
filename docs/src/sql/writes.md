@@ -2,7 +2,7 @@
 
 `INSERT`, `UPDATE` and `DELETE` run as [pipeline writes](../pipeline-writes.md), with `execute()`
 or `execute_in_transaction(..)`. [Writes](../sql.md#writes) in the SQL overview lists the
-statements and what each runs as. This page holds the rules of each statement.
+statements and what each runs as.
 
 ## Rules per statement
 

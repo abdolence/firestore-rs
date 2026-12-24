@@ -5,9 +5,8 @@ up to date when documents change, so updates are propagated across distributed i
 automatically. A cache can also read its collections again on an interval instead, see
 [Polling instead of listening](./caching/polling.md).
 
-This avoids reading, and paying for, the same documents repeatedly. It is particularly useful for
-dictionaries, configuration and other data that changes rarely, and can reduce both cost and
-latency noticeably.
+This avoids reading, and paying for, the same documents repeatedly, and can reduce latency. It is
+useful for dictionaries, configuration and other data that changes rarely.
 
 Caching is opt-in through cargo features:
 
@@ -73,12 +72,15 @@ Functions:
 
 Everything else runs on Firestore: arithmetic and string functions, aggregates, `distinct`,
 search, `find_nearest`, `union`, `unnest`, subqueries and variables, collection groups,
-`database()`, `literals`, `force_index`, raw stages, writes, `like` and every other function. So
-do Query Explain and a pipeline in a transaction or at a read time. The cache also sends a
-pipeline to Firestore when it meets a value Firestore fails the request on, such as `not` of a
-string, when a field name is not a simple identifier (letters, digits and underscores, not
-starting with a digit), and when it would have to order arrays, maps, geo points or vectors, in a
-`sort` or a `less_than`.
+`database()`, `literals`, `force_index`, raw stages, writes, `like` and every other function.
+Query Explain and a pipeline in a transaction or at a read time also run on Firestore.
+
+The cache also sends a pipeline to Firestore:
+
+- when it meets a value Firestore fails the request on, such as `not` of a string;
+- when a field name is not a simple identifier (letters, digits and underscores, not starting
+  with a digit);
+- when it would have to order arrays, maps, geo points or vectors, in a `sort` or a `less_than`.
 
 ### What differs from a pipeline that Firestore runs
 

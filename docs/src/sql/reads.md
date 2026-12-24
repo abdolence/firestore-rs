@@ -1,7 +1,6 @@
 # Reads, joins and subqueries
 
-This page lists what a SQL `SELECT` can read and how, from the `FROM` clause to joins and their
-cost. Setup, parameters and the read-only options are in [SQL](../sql.md), and the results that
+Setup, parameters and the read-only options are in [SQL](../sql.md), and the results that
 differ from a SQL database in [Query and write semantics](../editions/semantics.md).
 
 ## Sources
@@ -96,9 +95,9 @@ key becomes the search's own sort. A search needs a search index, see
 
 ### Sampling
 
-`TABLESAMPLE BERNOULLI (p PERCENT)` keeps each document with probability `p / 100`, independently
-of the others, so the count varies from run to run, and the input order is kept. *Bernoulli
-sampling* decides for each item separately, as a coin toss does. It becomes the `sample` stage, see
+`TABLESAMPLE BERNOULLI (p PERCENT)` is *Bernoulli sampling*: each document is kept with
+probability `p / 100`, independently of the others, so the count varies from run to run. The input
+order is kept. The clause becomes the `sample` stage, see
 [Sampling](../pipeline-aggregations-and-joins.md#sampling) in the pipeline chapter.
 
 ```rust,no_run
@@ -225,8 +224,9 @@ Rules for the joined names:
 - a qualified name, `v.rating`, is a column of the table or alias `v`, searched from the nearest
   query outwards, and a table or alias matches without regard to case; an alias used by two tables
   is an error;
-- a joined table lives in a field named after its alias, and a document can hold a field of any
-  name, so the translation cannot tell whether the alias is the name of a field of the left side.
+- the row of a joined table is held in a field named after its alias, and a document can hold a
+  field of any name, so the translation cannot tell whether the alias is the name of a field of the
+  left side.
   It refuses every way to read such a field instead. In `FROM orders AS o JOIN customers AS
   customer`, `o.customer` is refused, and so is a bare `customer` in any place but `customer IS
   NULL`, since the field `customer` of the orders is replaced by the joined table. Give the table
@@ -239,9 +239,9 @@ Rules for the joined names:
 - the anti-join, the left rows that have no match, is `WHERE v IS NULL` on the alias.
   `WHERE v.rating IS NULL` matches nothing, since the field of an unmatched row is absent and not
   null;
-- a *correlated* subquery, one that reads a column of the row it runs for, cannot sit in a query
-  that groups, or in a clause with no stage before it to carry the column, such as the `SET` of an
-  `UPDATE`;
+- a *correlated* subquery, one that reads a column of the row it runs for, cannot be used in a
+  query that groups, or in a clause with no stage before it to carry the column, such as the
+  `SET` of an `UPDATE`;
 - `EXISTS (SELECT 1 ..)` ignores the select list, so an aggregate, `GROUP BY` or `HAVING` inside
   `EXISTS` is refused: it would change which rows exist, and the select list that holds it is not
   evaluated.

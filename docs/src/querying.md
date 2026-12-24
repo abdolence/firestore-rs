@@ -124,8 +124,8 @@ Each call to `.order()` replaces any ordering set by a previous call; it does no
 empty result (every entry conditional and every condition false) clears the ordering entirely.
 
 If the query also uses `start_at`/`end_at`, the cursor's value count must match the number of
-ordered fields - this is not enforced by the library, so a mismatch is a runtime error from
-Firestore rather than a compile-time one.
+ordered fields. The library does not check this, so a mismatch is an error from Firestore at
+run time.
 
 `.order_by([(path!(..), FirestoreQueryDirection::Descending)])` still works but is deprecated in
 favour of `.order()`.

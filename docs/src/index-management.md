@@ -14,8 +14,7 @@ There are two ways to manage indexes, both under `db.fluent().indexes()`:
 - the *one-off calls* `.list()`, `.create()`, `.delete()` and `.update_field()` act on one index or
   field and end in `.get()` or `.execute()`, see [One index at a time](#one-index-at-a-time).
 
-This page covers the statement, its runs and its reports. Each kind of index has a page of its
-own:
+Each kind of index has a page of its own:
 
 - [Single-field indexes](./index-management/single-field.md): the automatic indexes and overrides
   of the Standard edition, and the composite index of one field on Enterprise;
@@ -154,7 +153,7 @@ function typically runs one per group in turn.
 
 There is no name prefix for a statement's own indexes. Firestore's `Index` and `Field` resources
 are server-assigned and carry no label or description, so ownership is expressed entirely by
-which collection group a statement names, never by anything stored on the index itself.
+which collection group a statement names.
 
 ## Subcollections
 
@@ -232,7 +231,7 @@ reaches the indexes of every `posts` collection in the database.
 ## Removing what you no longer declare
 
 By default, an index, override or TTL field Firestore lists for the owned group but this
-statement does not declare is only reported, never touched. Add `.prune_undeclared()` to also
+statement does not declare is only reported. Add `.prune_undeclared()` to also
 delete undeclared composite indexes, revert undeclared field overrides to automatic indexing, and
 disable undeclared TTL fields:
 
@@ -251,8 +250,8 @@ db.fluent()
 
 An undeclared index in state `NEEDS_REPAIR` is deleted like any other undeclared index once
 pruning is on; Firestore does not exempt it. A *declared* index matched to a listed
-`NEEDS_REPAIR` index is different: `.sync()` only ever reports that one, never deletes or
-recreates it automatically.
+`NEEDS_REPAIR` index is different: `.sync()` reports that one and does not delete or recreate it
+automatically.
 
 A pruning sync sends its deletes last, and only after every index the same sync created has
 finished building, so a replaced index keeps serving queries until the new one can. The sync
@@ -283,14 +282,14 @@ leave alone without `.prune_undeclared()`.
 
 Several replicas of the same application, such as a Kubernetes deployment's pods, should not each
 call `.sync()` on their own. Two replicas racing on the same collection group create, delete and
-revert the same resources at the same time, and during a rolling update old and new replicas
+revert the same resources at the same time. During a rolling update old and new replicas
 declare different indexes, so `.prune_undeclared()` on both flips indexes back and forth for as
 long as the rollout takes.
 
 Run `.sync()` once per release, in two steps. A sync that prunes before the new replicas are up
 deletes an index the still-running old ones query, and their queries fail with
-`FAILED_PRECONDITION` for as long as the rollout takes. So create and update what the release
-declares before the rollout, without `.prune_undeclared()`, then prune what it no longer declares
+`FAILED_PRECONDITION` for as long as the rollout takes. Create and update what the release
+declares before the rollout, without `.prune_undeclared()`, and prune what it no longer declares
 once the rollout has finished:
 
 ```rust,no_run
@@ -341,10 +340,10 @@ spec:
 
 The pruning hook is the same manifest under a different name, `"helm.sh/hook": post-upgrade`, and
 `--sync-indexes --prune` (or whatever flag your binary uses to turn on `.prune_undeclared()`) in
-`args`. Run `helm upgrade` with `--wait` or `--atomic` (which implies `--wait`): Helm's documented
+`args`. Run `helm upgrade` with `--wait` or `--atomic` (which implies `--wait`). Helm's documented
 install lifecycle waits for the chart's resources to reach a ready state before running
 `post-install`, and `post-upgrade` is documented the same way, "after all resources have been
-upgraded"; without `--wait`, nothing holds `post-upgrade` back until the new pods are actually
+upgraded". Without `--wait`, nothing holds `post-upgrade` back until the new pods are
 serving, and pruning at that point can still delete an index one of them still queries. See
 [Helm's chart hooks](https://helm.sh/docs/topics/charts_hooks/) and the
 [`--wait` and `--atomic` flags on `helm upgrade`](https://helm.sh/docs/v3/helm/helm_upgrade/).
@@ -356,14 +355,14 @@ pass a longer one (`helm upgrade --timeout 35m`, or more) alongside an `activeDe
 the same range, or Helm gives up on the hook long before Kubernetes does.
 
 A `pre-install` hook runs before Helm creates any of the chart's ordinary resources, so the
-`serviceAccountName` the Job names must already exist by then: give the `ServiceAccount` its own
+`serviceAccountName` the Job names must already exist by then. Give the `ServiceAccount` its own
 `pre-install,pre-upgrade` hook annotation, at `helm.sh/hook-weight: "-1"`, a lower weight than the
 create Job's `0`, so Helm creates it first.
 
 Helm's documented hook ordering also names `pre-rollback` and `post-rollback`: `pre-rollback` runs
-"after templates are rendered, but before any resources are rolled back", the same shape as
+"after templates are rendered, but before any resources are rolled back", like
 `pre-install` and `pre-upgrade`. Put the create-only Job on `pre-rollback` too, so the indexes the
-restored release needs exist before its pods come back; Helm's docs do not say whether a
+restored release needs exist before its pods come back. Helm's docs do not say whether a
 rollback's hooks are rendered from the revision being restored or the one currently installed, so
 confirm which one runs in your own cluster before relying on it. Leave the pruning Job off
 `post-rollback`: a rollback has no record of what the release you are rolling back from declared,
@@ -377,23 +376,25 @@ The application's own replicas do not need to sync at all. If you want one to ch
 declaration against Firestore, `.plan()` with `.prune_undeclared()` at startup is read-only and
 safe from any number of replicas at once: log a warning, or emit a metric, when `create_indexes`,
 `update_fields`, `enable_ttl`, `delete_indexes`, `revert_fields` or `disable_ttl` comes back
-non-empty. `unchanged`, `unchanged_fields` and `unchanged_ttl` are non-empty in the steady state
-and say nothing about drift on their own. Do not wire this into the replica's readiness probe:
+non-empty. `unchanged`, `unchanged_fields` and `unchanged_ttl` list what already matches, so a
+non-empty value there is not drift. Do not wire this into the replica's readiness probe:
 after a Helm rollback, or when an old pod restarts once the release job has already run, every
 replica would see the same drift and fail its probe at once.
 
 The job's service account needs `roles/datastore.indexAdmin`, the role `.sync()` always needs.
 Replicas that only call `.plan()` need `roles/datastore.viewer`.
 
-When two syncs do overlap regardless, index creates and deletes converge on their own: a
-`CreateIndex` answered `ALREADY_EXISTS` for an index a fresh listing shows, and a `DeleteIndex`
-answered `NOT_FOUND`, both count as done. A field revert Firestore refuses because another writer already reverted it counts as done
-too. One refused while another writer's revert is still in progress is polled until that revert
-finishes, within this sync's deadline, and then counts as done. A TTL disable does not get that wait: Firestore reports no in-progress state for a TTL
-field, so a disable refused while another writer's disable is still running fails. It converges
-only when the other writer's disable had already finished. A field
-override write or a TTL enable that races another sync's is not checked against the field's
-current state either, so it can still fail.
+When two syncs overlap anyway:
+
+- a `CreateIndex` answered `ALREADY_EXISTS` for an index a fresh listing shows, and a
+  `DeleteIndex` answered `NOT_FOUND`, count as done;
+- a refused field revert counts as done when another writer already reverted the field. While the
+  other writer's revert is still in progress, the sync polls the field until that revert finishes,
+  within its own deadline, and then counts it as done;
+- a refused TTL disable counts as done only when the other writer's disable has already finished.
+  Firestore reports no in-progress state for a TTL field, so otherwise it fails;
+- a field override write or a TTL enable that races another sync's is not checked against the
+  field's current state, and can fail.
 
 ## The order `.sync()` writes changes in
 
@@ -457,16 +458,16 @@ final wait or in a wait between two writes.
 Two writes to the same field resource are never sent back to back: overlapping writes to one field
 are not known to be safe, so the later one waits for the earlier one to reach a terminal state
 first. This applies whenever one sync writes a field override and also enables or disables TTL on
-that same field, and to a TTL move in particular: disabling the old TTL field, then enabling the
-new one, waits for the disable to settle before the enable is sent. Writes to different fields are
+that same field. It applies to a TTL move too: the sync disables the old TTL field and waits for
+the disable to settle before it sends the enable of the new one. Writes to different fields are
 sent back to back, since Firestore accepts that.
 
 These waits happen even without `.wait_until_ready(...)`. They end by the sync's deadline: the
 `.wait_until_ready(timeout)` timeout when you set one, 30 minutes from the start of the sync
-otherwise, which is long enough for a field override's own single-field index build. There is no
-separate way to configure that default today.
+otherwise, which is long enough for a field override's own single-field index build. That default
+cannot be set separately.
 
-A revert can wait the same way for a different sync's write, not this one's own: see
+A revert can wait the same way for a different sync's write, see
 [Running from several instances](#running-from-several-instances).
 
 ## One index at a time
@@ -528,13 +529,12 @@ db.fluent().indexes().delete().id(created.id).execute().await?;
   groups Firestore reserves, such as `__default__`;
 - `create()` starts the build of one index and returns it as Firestore lists it: `CREATING`, or
   `READY` after `.wait_until_ready(timeout)`. The `id` of the result is the one Firestore assigned.
-  Creating an index that exists fails with `DataConflictError`, as `.sync()` does not: it counts that
-  answer as done when the listing shows the index. `.if_not_exists()` makes an existing index the
-  result instead, in whatever state it has. With a wait, an index that another caller is still
-  building is polled until it is no longer `CREATING`, under the same deadline and retries as a
-  build of the call's own, and one that ends in `NEEDS_REPAIR` fails with `SystemError`, code
-  `INDEX_NEEDS_REPAIR`. `NEEDS_REPAIR` is the state of an index whose last build failed and left no
-  operation running;
+  Creating an index that exists fails with `DataConflictError`. `.if_not_exists()` makes an
+  existing index the result instead, in whatever state it has. With a wait, an index that another
+  caller is still building is polled until it is no longer `CREATING`, under the same deadline and
+  retries as a build of the call's own, and one that ends in `NEEDS_REPAIR` fails with
+  `SystemError`, code `INDEX_NEEDS_REPAIR`. `NEEDS_REPAIR` is the state of an index whose last build
+  failed and left no operation running;
 - `delete()` takes an index by `.id(id)`, by `.collection_group(group).id(id)`, or by
   `.collection_group(group).index(..)`, the definition that `create()` took, which deletes the one
   listed index it matches, as `.sync()` matches a declaration. It returns the index as it was listed
@@ -630,8 +630,8 @@ duration, plus how long listing, applying and, when you waited, waiting each too
 prints it as `timings: total <n> ms`, followed by `, list <n> ms`, `, apply <n> ms` and
 `, wait <n> ms` for whichever phases ran.
 
-`unchanged_ttl` reports declared TTL fields that were already active before this sync ran,
-separately from `enabled_ttl`, which is what this sync itself enabled.
+`unchanged_ttl` reports declared TTL fields that were already active before this sync ran, and
+`enabled_ttl` those that this sync enabled.
 
 ## The Firestore emulator
 

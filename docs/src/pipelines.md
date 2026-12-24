@@ -210,8 +210,8 @@ aliased ones starts its plain field with `FirestoreSelection::from(..)`, as abov
 
 `.sort()` takes a list of orderings, `e.field(..).asc()` or `.desc()`. `.limit(n)` keeps the
 first `n` documents and `.offset(n)` skips the first `n`. They are stages, so their position
-matters: a `limit` before a `sort` limits the documents first and sorts what is left, which is
-not what the same two calls mean in Core.
+matters: a `limit` before a `sort` limits the documents first and sorts what is left. In Core,
+`limit` always applies to the ordered results.
 
 ```rust,no_run
 # use firestore::*;

@@ -97,7 +97,7 @@ database; pipeline and SQL writes need Enterprise.
 | SQL `INSERT .. ON CONFLICT (__name__) DO NOTHING` | Creates it | Leaves it unchanged and counts 0 |
 
 Only an `update` pipeline and an `UPDATE` statement select stored documents and write what they
-select, so a document that does not exist is not there to write. Core's `update()` names the
+select, so they write nothing for a document that does not exist. Core's `update()` names the
 document by its ID, and creates it unless a precondition says otherwise.
 
 These are Firestore's semantics, and the library adds no rule of its own. A Core `update()` goes to

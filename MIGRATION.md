@@ -286,8 +286,8 @@ let index = FirestoreCompositeIndex {
 ```
 
 Both options take part in matching a declaration with a listed index. An index that is unique is a different index
-from one over the same fields that is not, and so are two indexes with different densities, a declaration without a
-density meaning the database's default: `SparseAll` on Standard, `Dense` on Enterprise and `SparseAny` for a text or
+from one over the same fields that is not, and so are two indexes with different densities. A declaration without a
+density means the database's default: `SparseAll` on Standard, `Dense` on Enterprise and `SparseAny` for a text or
 geo search index there. A listed index that differs from its declaration in either is reported as undeclared, and
 `.prune_undeclared()` deletes it. The index in each `FirestoreListedCompositeIndex` now carries the listed `unique`
 and `density`.
@@ -646,7 +646,7 @@ previously accepted now return `FirestoreError::InvalidParametersError`:
 |---|---|---|
 | Document ID empty, `"."`, or `".."` | built a path | `Err` (`field: "document_id"`) |
 | Collection ID empty, `"."`, `".."`, or containing `/` | built a path (a `/` retargeted the operation at a different collection) | `Err` (`field: "collection_id"`) |
-| `insert().document_id("")` | silently auto-generated a document ID, the same as not calling `.document_id(...)` | `Err`; call `.generate_document_id()` instead |
+| `insert().document_id("")` | generated a document ID, the same as not calling `.document_id(...)` | `Err`; call `.generate_document_id()` instead |
 
 A collection ID containing `/` used to reach the server and come back as
 `FirestoreError::DatabaseError`; it is now rejected on the client as
@@ -777,7 +777,7 @@ Two behaviour changes to be aware of:
 
 - `list` and `query` are now served from the cache only for preloaded collections.
   `read_through_cache` falls back to Firestore for the rest, and `read_cached_only` returns a
-  `FirestoreError::CacheError` instead of silently returning partial results. Opt back into the
+  `FirestoreError::CacheError` instead of partial results. Opt back into the
   old behaviour with
   `.incomplete_collection_policy(FirestoreCacheIncompleteCollectionPolicy::PartialResults)`.
 - `FirestoreCache::load()` and `shutdown()` now take `&self`, so `let mut cache` bindings will
@@ -792,9 +792,9 @@ The listener now acts on the target-lifecycle messages it previously ignored. Th
 for callers.
 
 `FirestoreResumeStateStorage` gains a required `forget_resume_state`, so a custom implementation
-will not compile until it is added. That is deliberate: it is called when Firestore resets or
-removes a target, and a durable storage that quietly kept the token would hand it back on the next
-process start, where Firestore rejects it with `INVALID_ARGUMENT`. For most storages it is a
+will not compile until it is added. The method is called when Firestore resets or removes a
+target. A durable storage that kept the token would hand it back on the next process start, where
+Firestore rejects it with `INVALID_ARGUMENT`, so the method has no default. For most storages it is a
 one-liner - dropping the entry, as the in-memory one does:
 
 ```rust
@@ -830,7 +830,7 @@ the error as permanent.
 ### Caching changes from the listener work
 
 The cache now removes a document when Firestore reports it as removed rather than deleted
-(`DocumentRemove`), which it previously dropped on the floor - such a document stayed cached
+(`DocumentRemove`), which it previously ignored, so such a document stayed cached
 indefinitely. It also acts on target resets: it drops what it holds for the affected collection and
 lets Firestore replay it. While that replay is in progress the collection does not answer
 `list`/`query` from the cache, so `read_through_cache` falls back to Firestore and
@@ -851,7 +851,7 @@ Three things changed to make this possible.
 `FirestoreListener::add_target` now takes `&self` instead of `&mut self`, and works after `start()`
 as well as before it. Calling it through a `&mut` binding still compiles, so the fluent
 `.listen().add_target(target_id, &mut listener)` form is unaffected. It now rejects a target ID that
-is already registered, where it previously accepted the duplicate and silently collapsed it. There
+is already registered, where it previously accepted the duplicate and collapsed it. There
 is also a new `remove_target`, which is `async` because it forgets the target's stored resume state
 before returning.
 
@@ -892,7 +892,7 @@ collection is never listable, whatever its load mode.
 The cache now acts on Firestore's existence filter, which reports how many documents a target
 matches. When that disagrees with what a preloaded collection holds - meaning changes were missed,
 typically deletes that happened while the listener was disconnected - the collection is dropped and
-replayed rather than left quietly wrong.
+replayed.
 
 The count is only compared when it can be trusted. A collection filled lazily, or held in a memory
 cache configured with `time_to_live` / `time_to_idle`, is never checked this way: a shortfall there

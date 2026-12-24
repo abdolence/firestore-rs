@@ -1,9 +1,7 @@
 # Query and write semantics
 
 A [pipeline](../pipelines.md) runs with Firestore's pipeline semantics, and a [SQL](../sql.md)
-statement runs as a pipeline, so it keeps them too. A Core query has semantics of its own. This
-page lists where the two differ, and where the pipeline semantics differ from what a SQL database
-does.
+statement runs as a pipeline, so it keeps them too. A Core query has semantics of its own.
 
 ## Null and absent
 
@@ -89,8 +87,8 @@ bytes, references, geo points, arrays, vectors and maps.
 ## Stage order
 
 The stages of a pipeline run in the order they are written. A `limit` before a `sort` limits the
-documents first and sorts what is left, which is not what the same two calls mean in a Core query,
-where `limit` always applies to the ordered results.
+documents first and sorts what is left. In a Core query, `limit` always applies to the ordered
+results.
 
 ## Order without a sort
 

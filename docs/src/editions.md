@@ -2,7 +2,7 @@
 
 Firestore databases come in two editions, Standard and Enterprise. The library supports both, and
 some features need Enterprise. Every page of this book applies to both editions, unless its title,
-or the part of the book it sits in, names one edition, or a section "On the Enterprise edition"
+or its part of the book, names one edition, or a section "On the Enterprise edition"
 lists what differs.
 
 The edition belongs to a database, not to the project: one project can hold databases of both

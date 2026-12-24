@@ -47,9 +47,9 @@ if let FirestoreSqlOutcome::Indexes(listing) = outcome {
 # }
 ```
 
-`query()`, its streaming variants and `obj()` run `SELECT` and `EXPLAIN [ANALYZE] SELECT`, and fail
-with `InvalidParametersError`, before any request, for every other new statement, as they do for a
-write. `execute()` fails the same way.
+`query()`, its streaming variants and `obj()` run `SELECT` and `EXPLAIN [ANALYZE] SELECT`, and
+`execute()` runs `INSERT`, `UPDATE` and `DELETE`. Both fail with `InvalidParametersError`, before
+any request, for every other statement.
 
 ## Names, scope and options
 
@@ -272,7 +272,7 @@ fail the same way, see [The Firestore emulator](../index-management.md#the-fires
 
 ## Options
 
-`FirestoreSqlOptions` apply to the new statements as to a `SELECT`, see
+`FirestoreSqlOptions` apply to these statements as to a `SELECT`, see
 [Read-only options](../sql.md#read-only-options):
 
 - `FirestoreSqlOptions::new()` refuses `CREATE`, `DROP` and `ALTER COLLECTION`. They run after
@@ -280,7 +280,7 @@ fail the same way, see [The Firestore emulator](../index-management.md#the-fires
   `allow_index_statements`, before any request. `SHOW INDEXES`, `SHOW COLLECTIONS` and
   `EXPLAIN [ANALYZE] SELECT` only read, and run without it;
 - `read_only()` refuses `CREATE`, `DROP` and `ALTER COLLECTION` even when `.allow_index_statements()`
-  follows it: read-only wins. The error `field` is `read_only`. `read_only()` allows the statements
+  follows it. The error `field` is `read_only`. `read_only()` allows the statements
   that only read;
 - `.with_collections([..])` applies to every collection ID a statement names. It refuses
   `SHOW INDEXES` without `FROM`, and `SHOW COLLECTIONS`, which list names outside the set, and

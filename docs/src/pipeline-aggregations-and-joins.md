@@ -261,8 +261,7 @@ first element of each array.
 ## Replacing documents
 
 `.replace_with(expr, mode)` reshapes each document in the pipeline's output and changes nothing in
-storage. The stored documents stay as they are; only the documents the pipeline returns have the
-new shape. Stored documents change only through the write stages, see
+storage. Stored documents change only through the write stages, see
 [Pipeline writes](./pipeline-writes.md).
 
 `expr` must evaluate to a map. The mode says how the map and the document combine:
@@ -489,7 +488,7 @@ let restaurants: Vec<RestaurantWithRatings> = db
 
 `p.subcollection("reviews")` reads the collection under the current document of the enclosing
 pipeline, so it needs no variable. Only a subquery or a `union` branch can start with it: a
-top-level pipeline that does does not compile.
+top-level pipeline that starts with it does not compile.
 
 Full example available [here](https://github.com/abdolence/firestore-rs/blob/master/examples/pipeline-join.rs).
 

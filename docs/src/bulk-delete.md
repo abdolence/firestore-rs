@@ -81,10 +81,10 @@ println!("{result}");
 ```
 
 The returned `FirestoreBulkDeleteResult` carries the operation name, the collection groups you
-asked for, and the elapsed time, plus, once you wait for it, the snapshot time Firestore used to
-decide what to delete and document and byte progress; without `.wait_until_done(...)`, the
-snapshot time and progress stay unset and print as "progress not reported", never as `0/0`. It
-implements `Display`, so printing or logging it directly works with or without a tracing
+asked for and the elapsed time. Once you wait for it, it also carries the snapshot time Firestore
+used to decide what to delete, and document and byte progress. Without `.wait_until_done(...)`,
+the snapshot time and progress stay unset and print as "progress not reported", never as `0/0`. The
+result implements `Display`, so printing or logging it directly works with or without a tracing
 subscriber.
 
 The timeout works the same way as for index management's `.wait_until_ready(...)`: the last poll
@@ -106,8 +106,8 @@ Firestore reported the bulk delete's snapshot time. snapshot_time=2026-09-26T19:
 Operation reached a terminal state. action="bulk_delete" polls=3
 ```
 
-The third line comes from the same wait every long-running admin operation polls through, index
-sync included, which is why it names the operation generically rather than as a bulk delete.
+The message of the third line is generic because every long-running admin operation, index sync
+included, polls through the same wait.
 
 A bulk delete is an operation that Firestore runs in the background, and it takes time even for a
 few documents, from about ten seconds to about a minute. The time grows with the data, so set the

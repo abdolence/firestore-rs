@@ -145,8 +145,7 @@ let rows = db
 
 ## Injection
 
-A parameter value never enters the SQL text, so it cannot change what the statement does. This
-holds for every value that is bound.
+A parameter value never enters the SQL text, so it cannot change what the statement does.
 
 Be aware of what a parameter does not cover:
 
@@ -196,7 +195,7 @@ from outside the program:
   `DROP` and `ALTER COLLECTION`. It allows `SELECT`, `SHOW` and `EXPLAIN [ANALYZE] SELECT`, which
   only read;
 - `.allow_index_statements()` allows `CREATE INDEX`, `DROP INDEX` and `ALTER COLLECTION`, which
-  `new()` refuses. `read_only()` still refuses them after it: read-only wins;
+  `new()` refuses. It has no effect on `read_only()` options, which still refuse them;
 - `.refuse_collection_groups()` refuses `collection_group(..)`, which reads every collection with
   that ID under any document;
 - `.with_collections([BOOKS, REVIEWS])` allows only these `FirestoreCollectionId`s, wherever the
@@ -256,9 +255,9 @@ ID, the supported and refused constructs, search, and joins and subqueries with 
 
 ## Semantics
 
-A SQL statement keeps Firestore's semantics, because it runs as a pipeline. Where that differs
-from what a SQL database does, and from a Core query, is listed in one table for pipelines and SQL:
-[Query and write semantics](./editions/semantics.md). The main cases:
+A SQL statement keeps Firestore's semantics, because it runs as a pipeline.
+[Query and write semantics](./editions/semantics.md) lists, in one table for pipelines and SQL,
+where they differ from those of a SQL database and of a Core query. The main cases:
 
 - `v IS NULL` matches null only, and a document that lacks `v` does not match;
 - `v != 1` matches null and absent too;

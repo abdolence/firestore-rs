@@ -71,5 +71,5 @@ The update is sent as a commit, and the document is read back at the time of tha
 `.document(..)`. When the read fails, `.execute()` returns its error although the write was applied. A
 transformation-only update with `.only_transform()` has no `.execute()`: queue it on a transaction or a batch.
 
-Be aware that a sent-again update applies a transformation such as `increment` twice when the first attempt was
-applied, see [Single writes](./request-timeouts.md#single-writes).
+Be aware that an update that is sent again applies a transformation such as `increment` twice when the first attempt
+was applied, see [Single writes](./request-timeouts.md#single-writes).

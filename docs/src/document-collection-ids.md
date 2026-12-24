@@ -3,7 +3,7 @@
 `FirestoreDocumentId` and `FirestoreCollectionId` are validated newtypes for IDs that arrive from
 outside your process - a request path segment, a JSON body, a runtime-chosen collection name.
 Construct one where the ID enters your system; a `/`, an empty string, or `.`/`..` is rejected
-there instead of silently reaching Firestore or, in the case of a collection name, retargeting the
+there, before it can reach Firestore or, in the case of a collection name, retarget the
 operation at a different collection.
 
 ```rust
@@ -28,7 +28,7 @@ const USERS: FirestoreCollectionId = FirestoreCollectionId::from_static("users")
 Use `from_static` for a literal you control, checked at compile time with no `Result` to handle;
 use `new` for a value arriving at runtime, which returns a `FirestoreResult`.
 
-Both implement `AsRef<str>`, so a reference drops straight into any call that already takes a
+Both implement `AsRef<str>`, so a reference can be passed to any call that already takes a
 document or collection ID or name, with no conversion:
 
 ```rust,no_run
@@ -51,8 +51,8 @@ db.fluent()
 # }
 ```
 
-Store the validated type in your own structs instead of a bare `String` to carry the proof along
-with the value; it deserialises through the same validation, so a `CreateSession` built from an
+Store the validated type in your own structs instead of a bare `String`, so the value stays
+validated. It deserialises through the same validation, so a `CreateSession` built from an
 untrusted request body rejects a bad ID before it reaches Firestore:
 
 ```rust
