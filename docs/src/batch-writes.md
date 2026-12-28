@@ -54,14 +54,15 @@ println!("{:?}", response.commit_time);
 ```
 
 `write()` sends the batch as one `Commit` request outside a transaction. Firestore applies the writes in the order
-they were queued, and either all of them or none. Several writes can target one document. A create after an update of
-the same document is the exception: Firestore refuses such a batch with `INVALID_ARGUMENT`.
+they were queued, and either all of them or none. Several writes can target one document. Queue a write that carries a
+precondition before the other writes to that document: after them Firestore can refuse the batch with
+`INVALID_ARGUMENT`, for example a create after an update, or an `Exists(true)` update after a delete.
 
 Nothing is read or locked first. A write that depends on the current state of a document carries a
 [write precondition](./preconditions.md), and a failed precondition fails the whole batch:
 
 - a create of a document that exists returns `DataConflictError`;
-- an update that requires a missing document to exist returns `DataNotFoundError`;
+- an `Exists(true)` update of a missing document returns `DataNotFoundError`;
 - an `UpdateTime` precondition that no longer matches returns `DatabaseError` with the code `FailedPrecondition`.
 
 The response is a `FirestoreAtomicBatchWriteResponse` with `write_results`, one for each write in order, and

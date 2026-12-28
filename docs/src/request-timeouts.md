@@ -98,14 +98,15 @@ say whether it was. Then:
 Writes queued with `add_to_transaction` or `add_to_batch`, transaction commits, and pipeline and SQL writes are not
 retried this way.
 
-Be aware not to set `retry_max_elapsed_time` to `None` on a simple or atomic batch writer when you set a request timeout: against
-a Firestore that stopped answering, it then retries forever, one timeout per attempt. The 60 second default is checked
-between attempts, so the last attempt can still run for a whole timeout past it.
+Be aware not to set `retry_max_elapsed_time` to `None` on a simple or atomic batch writer when you set a request
+timeout: against a Firestore that stopped answering, it then retries forever, one timeout per attempt. The 60 second
+default is checked between attempts, so the last attempt can still run for a whole timeout past it.
 
 ### Retry limits
 
-Reads, single writes, simple and atomic batch writes and transactions wait the same delays between retries: 500 ms, growing by
-1.5 times for each next retry, each delay randomised by up to a third either way. They differ in when they stop:
+Reads, single writes, simple and atomic batch writes and transactions wait the same delays between retries: 500 ms,
+growing by 1.5 times for each next retry, each delay randomised by up to a third either way. They differ in when they
+stop:
 - reads and single writes stop after `max_retries` of `FirestoreDbOptions`, 3 by default, with no time limit;
 - simple and atomic batch writes stop after `retry_max_elapsed_time` of `FirestoreSimpleBatchWriteOptions` or
   `FirestoreAtomicBatchWriteOptions`, 60 seconds by default, and ignore `max_retries`;

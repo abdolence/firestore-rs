@@ -4,7 +4,7 @@ To manage transactions manually you can use `db.begin_transaction()`, and
 then the Fluent API to add the operations needed in the transaction.
 
 Writes that don't depend on documents read first need no transaction. An
-[atomic batch](./batch-writes.md#the-atomic-writer) applies them all or none in one request.
+[atomic batch](./batch-writes.md#the-atomic-writer) applies all of them or none in one request.
 
 ```rust,no_run
 # use firestore::*;

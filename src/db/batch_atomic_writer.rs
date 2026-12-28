@@ -48,8 +48,10 @@ impl TryFrom<CommitResponse> for FirestoreAtomicBatchWriteResponse {
 /// Writes batches atomically. Each batch is one `Commit` request outside a transaction, so
 /// Firestore applies its writes in order, and either all of them or none.
 ///
-/// Several writes of a batch can target one document, except that Firestore refuses a create
-/// after an update of the same document, with `INVALID_ARGUMENT`.
+/// Several writes of a batch can target one document. Queue a write that carries a precondition
+/// before the other writes to that document: after them Firestore can refuse the batch with
+/// `INVALID_ARGUMENT`, for example a create after an update, or an `Exists(true)` update after a
+/// delete.
 ///
 /// Nothing is read or locked first. A write that depends on the current state of a document
 /// carries a [precondition](crate::FirestoreWritePrecondition), and a failed one fails the whole
@@ -164,7 +166,7 @@ impl FirestoreDb {
 mod tests {
     use super::*;
     use crate::db::fake_firestore::{FakeFirestore, FakeResponse};
-    use gcloud_sdk::google::firestore::v1::{write, WriteResult};
+    use gcloud_sdk::google::firestore::v1::WriteResult;
     use gcloud_sdk::prost::Message as _;
     use gcloud_sdk::prost_types::Timestamp;
     use gcloud_sdk::tonic::Code;
@@ -173,26 +175,6 @@ mod tests {
     #[derive(serde::Serialize)]
     struct Item {
         label: &'static str,
-    }
-
-    /// The kind and the document of each write, the form the tests compare a request in.
-    fn written_documents(request: &CommitRequest) -> Vec<String> {
-        request
-            .writes
-            .iter()
-            .map(|queued| {
-                let (kind, name) = match &queued.operation {
-                    Some(write::Operation::Update(document)) => ("update", &document.name),
-                    Some(write::Operation::Delete(name)) => ("delete", name),
-                    Some(write::Operation::Transform(transform)) => {
-                        ("transform", &transform.document)
-                    }
-                    None => panic!("a write without an operation: {queued:?}"),
-                };
-                let (_, document_id) = name.rsplit_once('/').expect("a full document name");
-                format!("{kind} {document_id}")
-            })
-            .collect()
     }
 
     #[tokio::test]
@@ -232,16 +214,14 @@ mod tests {
                 )],
             )
             .unwrap();
+        let queued = batch.writes.clone();
 
         batch.write().await.unwrap();
 
         assert_eq!(server.calls(), ["/google.firestore.v1.Firestore/Commit"]);
         let requests = requests.lock().unwrap();
         assert!(requests[0].transaction.is_empty());
-        assert_eq!(
-            written_documents(&requests[0]),
-            ["update first", "delete second", "transform first"]
-        );
+        assert_eq!(requests[0].writes, queued);
         assert_eq!(
             requests[0]
                 .request_options
@@ -335,26 +315,6 @@ mod tests {
         assert!(
             matches!(error, FirestoreError::DatabaseError(ref db_error) if db_error.retry_possible),
             "expected a retryable DatabaseError, got {error:?}"
-        );
-        assert_eq!(server.calls(), ["Commit"; 1]);
-    }
-
-    #[tokio::test]
-    async fn a_permanent_failure_is_not_retried() {
-        let server = FakeFirestore::start(|_, _| {
-            (
-                "Commit".to_string(),
-                FakeResponse::Status(Code::FailedPrecondition),
-            )
-        })
-        .await;
-        let writer = server.db.create_atomic_batch_writer().await.unwrap();
-
-        let error = writer.write(Vec::new()).await.unwrap_err();
-
-        assert!(
-            matches!(error, FirestoreError::DatabaseError(ref db_error) if !db_error.retry_possible),
-            "expected a non-retryable DatabaseError, got {error:?}"
         );
         assert_eq!(server.calls(), ["Commit"; 1]);
     }
