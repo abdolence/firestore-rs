@@ -74,7 +74,7 @@
 //! | Document and collection IDs | [`FirestoreDocumentId`], [`FirestoreCollectionId`], [`ParentPathBuilder`] |
 //! | Field paths in queries and updates | [`path!`], [`paths!`] |
 //! | Transactions | [`FirestoreDb::run_transaction`], [`FirestoreTransaction`] |
-//! | Batch writes | [`FirestoreDb::create_simple_batch_writer`], [`FirestoreDb::create_streaming_batch_writer`] |
+//! | Batch writes | [`FirestoreDb::create_atomic_batch_writer`], [`FirestoreDb::create_simple_batch_writer`], [`FirestoreDb::create_streaming_batch_writer`] |
 //! | Realtime changes | [`FirestoreDb::create_listener`], [`FirestoreListener`] |
 //! | Timestamps | [`FirestoreTimestamp`], [`FirestoreInstant`], [`serialize_as_timestamp`] |
 //! | Schemaless documents | [`FirestoreDb::serialize_map_to_doc`], [`FirestoreValue`] |

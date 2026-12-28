@@ -6,11 +6,10 @@ pub use crate::db::transaction_ops::FirestoreTransactionOps;
 
 use crate::db::retry::{RetryDeadline, RETRY_BACKOFF};
 use crate::errors::*;
-use crate::timestamp_utils::from_timestamp;
 use crate::{
     FirestoreConsistencySelector, FirestoreDb, FirestoreError, FirestoreRequestOptions,
     FirestoreResult, FirestoreTransactionId, FirestoreTransactionMode, FirestoreTransactionOptions,
-    FirestoreTransactionResponse, FirestoreWriteResult,
+    FirestoreTransactionResponse,
 };
 use backon::BackoffBuilder;
 use futures::future::BoxFuture;
@@ -221,14 +220,7 @@ impl<'a> FirestoreTransaction<'a> {
             .map_err(FirestoreError::from_commit_status)?
             .into_inner();
 
-        let result = FirestoreTransactionResponse::new(
-            response
-                .write_results
-                .into_iter()
-                .map(|s| s.try_into())
-                .collect::<FirestoreResult<Vec<FirestoreWriteResult>>>()?,
-        )
-        .opt_commit_time(response.commit_time.map(from_timestamp).transpose()?);
+        let result = FirestoreTransactionResponse::try_from(response)?;
 
         if let Some(ref commit_time) = result.commit_time {
             self.data

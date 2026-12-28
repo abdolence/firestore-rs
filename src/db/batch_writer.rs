@@ -14,14 +14,15 @@ use rsb_derive::*;
 use serde::Serialize;
 
 /// Sends a queued batch of writes to Firestore. Implemented by
+/// [`FirestoreAtomicBatchWriter`](crate::FirestoreAtomicBatchWriter),
 /// [`FirestoreSimpleBatchWriter`](crate::FirestoreSimpleBatchWriter) and
 /// [`FirestoreStreamingBatchWriter`](crate::FirestoreStreamingBatchWriter), which differ in how
 /// they send the writes and what `WriteResult` they return. The method to call is
 /// [`FirestoreBatch::write`].
 #[async_trait]
 pub trait FirestoreBatchWriter {
-    /// What a completed write reports back. The simple writer returns Firestore's response;
-    /// the streaming one returns nothing, since it acknowledges writes as they drain.
+    /// What a completed write reports back. The atomic and simple writers return Firestore's
+    /// response; the streaming one returns nothing, since it acknowledges writes as they drain.
     type WriteResult;
 
     /// Sends `writes` to Firestore. Called by [`FirestoreBatch::write`]; build writes through a
@@ -76,8 +77,10 @@ where
     /// Sends every queued write through the batch's [`FirestoreBatchWriter`], consuming it.
     ///
     /// What a failed write does depends on which writer created this batch. On
+    /// [`FirestoreAtomicBatchWriter`](crate::FirestoreAtomicBatchWriter) none of the batch is
+    /// applied. On
     /// [`FirestoreSimpleBatchWriter`](crate::FirestoreSimpleBatchWriter) each queued write
-    /// succeeds or fails on its own. On
+    /// succeeds or fails on its own, so the batch is not atomic. On
     /// [`FirestoreStreamingBatchWriter`](crate::FirestoreStreamingBatchWriter) the writes of this
     /// batch are applied together, and a failed write fails the batch and ends the stream.
     ///
@@ -92,9 +95,11 @@ where
     ///
     /// To create a document that must not exist yet, or one with a generated ID, use
     /// [`create_object`](Self::create_object). `update_only` restricts the write to those field
-    /// paths, leaving the rest of an existing document untouched; `precondition` fails that one
-    /// write if the document's current state does not match it; `update_transforms` runs
+    /// paths, leaving the rest of an existing document untouched. `update_transforms` runs
     /// additional server-side transforms atomically with the write.
+    ///
+    /// `precondition` fails the write if the document's current state does not match it.
+    /// [`write`](Self::write) says what a failed write does to the rest of the batch.
     ///
     /// Returns an error if `collection_id` or `document_id` fails Firestore's ID validation, or
     /// if `obj` cannot be serialized.
@@ -156,10 +161,11 @@ where
     /// and returns the ID of the new document: `document_id` when given, otherwise one generated
     /// here as Firestore's own clients do, 20 random letters and digits.
     ///
-    /// When a document with that ID exists, the simple writer reports `ALREADY_EXISTS` for that
-    /// write in its statuses and applies the others, while the streaming writer fails its whole
-    /// stream. The simple writer sends a batch again after `UNAVAILABLE` or its own request
-    /// timeout, so a create that the first attempt applied comes back as `ALREADY_EXISTS`.
+    /// When a document with that ID exists, the atomic writer fails the whole batch with
+    /// `ALREADY_EXISTS`, the simple writer reports it for that write in its statuses and applies
+    /// the others, and the streaming writer fails its whole stream. The atomic and simple writers
+    /// send a batch again after `UNAVAILABLE` or a request timeout, so a create that the first
+    /// attempt applied comes back as `ALREADY_EXISTS`.
     ///
     /// Returns an error, queuing nothing, if `collection_id` or `document_id` fails Firestore's ID
     /// validation, or if `obj` cannot be serialised.
@@ -211,8 +217,7 @@ where
     }
 
     /// Queues a delete of `document_id` in `collection_id`, under this batch's own documents
-    /// path. `precondition` fails that one write if the document's current state does not match
-    /// it.
+    /// path. `precondition` fails the write if the document's current state does not match it.
     ///
     /// Returns an error if `collection_id` or `document_id` fails Firestore's ID validation.
     pub fn delete_by_id<S>(
@@ -256,8 +261,8 @@ where
 
     /// Queues one or more atomic field transforms (for example `serverTimestamp()` or a numeric
     /// increment) on `document_id` in `collection_id`, under this batch's own documents path,
-    /// without reading or resending the rest of the document. `precondition` fails that one
-    /// write if the document's current state does not match it.
+    /// without reading or resending the rest of the document. `precondition` fails the write if
+    /// the document's current state does not match it.
     ///
     /// Returns an error if `collection_id` or `document_id` fails Firestore's ID validation.
     pub fn transform<S>(

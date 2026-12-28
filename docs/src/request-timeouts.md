@@ -48,11 +48,11 @@ let unlimited_db = db.clone_with_request_timeout(None);
 ## Retries
 
 The limit applies to each attempt. A request that runs out of it fails with a `DatabaseError` with the code
-`DeadlineExceeded` and `retry_possible` set. Reads and simple batch writes retry it:
+`DeadlineExceeded` and `retry_possible` set. Reads and simple and atomic batch writes retry it:
 - gets, lists, list collection IDs and the start of queries, aggregations, pipelines and SQL reads, up to `max_retries`
   times;
-- simple batch writes, until `retry_max_elapsed_time`. A retried batch may apply twice, for example an `increment`,
-  as it can after a dropped connection.
+- simple and atomic batch writes, until `retry_max_elapsed_time`. A retried batch may apply twice, for example an
+  `increment`, as it can after a dropped connection.
 
 `insert()`, `update()` and `delete()` return a request timeout that ran out without a retry, see
 [Single writes](#single-writes).
@@ -98,16 +98,17 @@ say whether it was. Then:
 Writes queued with `add_to_transaction` or `add_to_batch`, transaction commits, and pipeline and SQL writes are not
 retried this way.
 
-Be aware not to set `retry_max_elapsed_time` to `None` on a simple batch writer when you set a request timeout: against
-a Firestore that stopped answering, it then retries forever, one timeout per attempt. The 60 second default is checked
-between attempts, so the last attempt can still run for a whole timeout past it.
+Be aware not to set `retry_max_elapsed_time` to `None` on a simple or atomic batch writer when you set a request
+timeout: against a Firestore that stopped answering, it then retries forever, one timeout per attempt. The 60 second
+default is checked between attempts, so the last attempt can still run for a whole timeout past it.
 
 ### Retry limits
 
-Reads, single writes, simple batch writes and transactions wait the same delays between retries: 500 ms, growing by
-1.5 times for each next retry, each delay randomised by up to a third either way. They differ in when they stop:
+Reads, single writes, simple and atomic batch writes and transactions wait the same delays between retries: 500 ms,
+growing by 1.5 times for each next retry, each delay randomised by up to a third either way. They differ in when they
+stop:
 - reads and single writes stop after `max_retries` of `FirestoreDbOptions`, 3 by default, with no time limit;
-- simple batch writes stop after `retry_max_elapsed_time` of `FirestoreSimpleBatchWriteOptions`, 60 seconds by default,
-  and ignore `max_retries`;
+- simple and atomic batch writes stop after `retry_max_elapsed_time` of `FirestoreSimpleBatchWriteOptions` or
+  `FirestoreAtomicBatchWriteOptions`, 60 seconds by default, and ignore `max_retries`;
 - transactions stop after `max_retries` of `FirestoreTransactionOptions`, 4 by default, and, when set, after
   `retry_max_elapsed_time`, which is off by default.

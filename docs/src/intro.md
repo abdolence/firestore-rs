@@ -10,6 +10,7 @@ Library provides a simple API for Google Firestore based on the official gRPC AP
     - [Listening changes](./listening-changes.md) from Firestore: targets can be added and removed while the listener runs, and an optional idle timeout reconnects a silent stream;
     - [Transactions](./transactions.md);
     - [Aggregated queries](./aggregations.md): count, sum, avg;
+    - Atomic [batch writes](./batch-writes.md#the-atomic-writer) without a transaction;
     - Streaming [batch writes](./batch-writes.md) with automatic throttling to stay under the Firestore write rate limits;
     - K-nearest neighbour (KNN) [vector search](./vector-search.md) with Euclidean, Cosine and Dot Product measures;
     - Query cursors and partition queries;

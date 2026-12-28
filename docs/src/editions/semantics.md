@@ -126,11 +126,11 @@ differences:
   SQL write is sent when it runs, and its documents change at the commit. A transaction takes
   pipeline writes or buffered writes: Firestore rejects a commit that mixes them with
   `INVALID_ARGUMENT`, see [Writes in a transaction](../pipeline-writes.md#writes-in-a-transaction);
-- a pipeline or SQL write is sent once and never retried. Simple batch writes and transactions
-  retry, see [Request timeouts](../request-timeouts.md#retry-limits);
+- a pipeline or SQL write is sent once and never retried. Simple and atomic batch writes and
+  transactions retry, see [Request timeouts](../request-timeouts.md#retry-limits);
 - a pipeline `upsert` and SQL `INSERT OR REPLACE` replace the stored document, so its fields that
   the write does not set are gone;
-- a write that a unique index refuses returns `DataConflictError`, except in a batch writer, see
+- a write that a unique index refuses returns `DataConflictError`, except in the simple and streaming batch writers, see
   [Unique indexes](../index-management/unique.md#a-refused-write);
 - Core transactions behave the same on both editions; under contention an Enterprise database,
   which is optimistic by default, aborts and retries transactions more often than a Standard one,

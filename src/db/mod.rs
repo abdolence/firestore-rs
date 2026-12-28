@@ -99,6 +99,9 @@ pub use batch_streaming_writer::*;
 mod batch_simple_writer;
 pub use batch_simple_writer::*;
 
+mod batch_atomic_writer;
+pub use batch_atomic_writer::*;
+
 use crate::errors::FirestoreError;
 use std::fmt::Formatter;
 use std::sync::Arc;
