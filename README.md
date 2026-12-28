@@ -220,29 +220,33 @@ Documents per second, higher is better:
 
 | | firestore-rs | Go | Node.js | Python | Java |
 |---|---|---|---|---|---|
-| Pipeline, 5,000 documents | 65,007 / 48,233 | 66,074 / 49,065 | 55,359 / 45,501 | 24,901 / 23,683 | 68,646 / 49,012 |
-| Query, 5,000 documents | 47,968 / 38,068 | 47,343 / 38,638 | 44,285 / 36,300 | 8,657 / 7,990 | 39,872 / 30,563 |
-| Batch get, 500 documents | 20,178 / 16,395 | 19,498 / 16,702 | 17,267 / 14,991 | 7,272 / 6,710 | 17,339 / 13,945 |
-| Atomic batch write, 500 documents | 3,626 / 2,951 | 3,906 / 3,001 | 3,600 / 2,849 | 2,780 / 2,331 | 3,937 / 3,059 |
-| Single gets, 50 at a time | 1,540 / 1,297 | 1,521 / 1,313 | 1,467 / 1,250 | 1,487 / 1,277 | 1,513 / 1,293 |
-| Single sets, 50 at a time | 1,510 / 1,283 | 1,507 / 1,278 | 1,454 / 1,251 | 1,435 / 1,272 | 1,508 / 1,324 |
+| Pipeline, 5,000 documents | 64,681 / 49,584 | 66,062 / 48,880 | 55,554 / 46,298 | 25,072 / 23,814 | 67,083 / 49,515 |
+| Query, 5,000 documents | 47,615 / 37,100 | 47,337 / 37,117 | 45,332 / 36,465 | 8,643 / 8,092 | 40,379 / 30,131 |
+| Batch get, 500 documents | 20,436 / 16,351 | 19,573 / 15,856 | 17,375 / 14,882 | 7,565 / 6,846 | 17,860 / 14,145 |
+| Atomic batch write, 500 documents | 3,782 / 3,126 | 3,789 / 3,160 | 3,686 / 3,074 | 2,768 / 2,378 | 3,831 / 3,037 |
+| Single gets, 50 at a time | 1,544 / 1,384 | 1,560 / 1,399 | 1,508 / 1,303 | 1,532 / 1,338 | 1,582 / 1,386 |
+| Single sets, 50 at a time | 1,523 / 1,357 | 1,571 / 1,364 | 1,495 / 1,290 | 1,481 / 1,217 | 1,581 / 1,386 |
 
 Latency of one call at a time, and the resources of the whole test, lower is better:
 
 | | firestore-rs | Go | Node.js | Python | Java |
 |---|---|---|---|---|---|
-| Get one document | 5.1 / 6.3 ms | 5.0 / 6.2 ms | 6.5 / 7.7 ms | 5.4 / 6.6 ms | 5.1 / 6.7 ms |
-| Set one document | 11.0 / 16.7 ms | 11.0 / 16.6 ms | 10.8 / 16.3 ms | 10.7 / 13.4 ms | 10.7 / 16.0 ms |
-| CPU time, median | 1.62 s | 2.40 s | 4.40 s | 9.66 s | 8.55 s |
-| Peak memory, median | 19 MB | 45 MB | 305 MB | 107 MB | 347 MB |
+| Get one document | 5.1 / 6.3 ms | 4.9 / 6.0 ms | 6.4 / 7.7 ms | 5.3 / 6.4 ms | 5.1 / 6.4 ms |
+| Set one document | 10.7 / 16.6 ms | 12.8 / 16.7 ms | 10.8 / 16.3 ms | 10.6 / 12.9 ms | 10.7 / 16.1 ms |
+| CPU time, median | 1.60 s | 2.36 s | 4.25 s | 9.50 s | 8.54 s |
+| Peak memory, median | 21 MB | 45 MB | 306 MB | 106 MB | 327 MB |
 
-The medians of firestore-rs are within 8% of the Go client in every row of the first table, and the library uses the
-least CPU and memory of the five.
+firestore-rs is level with the Go client: the medians of the first table are within 5% of each other, and a
+difference of a few percent can reverse in another run. The library uses the least CPU and memory of the five.
 
 - Measured on 2026-12-28 on a `c4-standard-4` VM (4 vCPU, Debian 13) in `europe-north2`, against an Enterprise edition
   database in the same region. The latency of an application depends mostly on the distance to its database.
-- 20 processes per client in shuffled order, each with 5 timed runs of every row after a warm-up: 100 runs per cell of the
-  first table, 4,000 single gets and 2,000 single sets per client in the second.
+- 30 processes per client in shuffled order, each with 5 timed runs of every row after a warm-up: 150 runs per cell of the
+  first table, 6,000 single gets and 3,000 single sets per client in the second.
+- The times of a single set fall into two groups, around 10 ms and 15 ms. The median of a run depends on
+  how many calls land in each, so the Go median of this row was 11.0 ms in an earlier run.
+- The atomic batch write is one `Commit` request, sent by firestore-rs with `create_atomic_batch_writer`. The same writes
+  in a transaction ran at 3,562 / 2,911 documents per second, since a transaction starts with a request of its own.
 - Versions: firestore-rs 0.72.0, Go 1.30.0, Node.js 9.4.1, Python 2.34.3, Java 3.56.0.
 
 ## How this library is tested
