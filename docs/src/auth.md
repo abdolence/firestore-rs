@@ -27,10 +27,11 @@ With `default-features = false`, either enable the feature next to your TLS feat
 
 ```toml
 [dependencies]
-firestore = { version = "0.71", default-features = false, features = ["tls-webpki-roots", "auth-default-crypto"] }
+firestore = { version = "0.72", default-features = false, features = ["tls-webpki-roots", "auth-default-crypto"] }
 ```
 
-or install a rustls `CryptoProvider` before creating a client.
+or install a rustls `CryptoProvider` before creating a client, see [Crypto provider error](./getting-started.md#crypto-provider-error).
+With `tls-roots` the HTTPS requests to the metadata server and the token endpoints need it too, with any credentials.
 Without a provider `FirestoreDb::new`, `FirestoreDb::with_options` and `FirestoreDb::with_options_service_account_key_file`
 return an error with the code `CryptoProviderMissing` for a service account key.
 Credentials you build yourself with the `google-cloud-auth` builders panic on their first token request instead,

@@ -4,7 +4,7 @@ Cargo.toml:
 
 ```toml
 [dependencies]
-firestore = "0.71"
+firestore = "0.72"
 ```
 
 Pipelines and SQL need a database of the Enterprise edition, see
@@ -18,18 +18,19 @@ Depends on your other dependencies you may see the error like:
 no process-level CryptoProvider available -- call CryptoProvider::install_default() before this point
 ```
 
-This is because the TLS providers are not installed by default and you can choose different.
-The easiest way to fix is just to include one of the provider, for example:
+The default features bring the aws-lc-rs provider of rustls. The error means that `auth-default-crypto` is off,
+or that another dependency brings a second provider and rustls doesn't choose between them.
+Add rustls to your dependencies:
 
 ```toml
 [dependencies]
 rustls = "0.23"
 ```
 
-If you have multiple you may need to call `CryptoProvider::install_default()` before using the Firestore client, e.g.:
+And install the provider before creating a Firestore client:
 
 ```rust,ignore
-rustls::crypto::ring::default_provider().install_default().expect("Failed to install rustls crypto provider");
+rustls::crypto::aws_lc_rs::default_provider().install_default().expect("Failed to install rustls crypto provider");
 ```
 
 ## Running the examples

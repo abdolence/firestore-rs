@@ -1,5 +1,22 @@
 # Migration guide
 
+## 0.72
+
+### rustls instead of native-tls
+
+`gcloud-sdk` 0.35 uses rustls for all connections with the default `tls-roots` feature, so the crate no longer depends
+on OpenSSL. The roots still come from the system. Nothing changes in code with the default features.
+
+- With `tls-roots` and without `auth-default-crypto`, install a rustls `CryptoProvider` before creating a client. The
+  provider feature of `rustls` alone is not enough, see
+  [Crypto provider error](https://firestore-rust.abdolence.dev/getting-started.html#crypto-provider-error).
+- An application that got native-tls for its own `reqwest` clients through `firestore` enables the `native-tls` feature
+  of `reqwest` itself.
+- `gcloud_sdk::id_token_verify::jsonwebtoken` is jsonwebtoken 12.
+
+The certificate changes are in the
+[migration guide of gcloud-sdk](https://github.com/abdolence/gcloud-sdk-rs/blob/v0.35.0/MIGRATING.md#from-034-to-035).
+
 ## 0.70
 
 ### The `codegen` feature is removed
