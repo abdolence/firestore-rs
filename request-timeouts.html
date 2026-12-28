@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-476563e9.js";
+            window.path_to_searchindex_js = "searchindex-703da226.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -218,12 +218,12 @@ let unlimited_db = db.clone_with_request_timeout(None);
 </span><span class="boring">}</span></code></pre>
 <h2 id="retries"><a class="header" href="#retries">Retries</a></h2>
 <p>The limit applies to each attempt. A request that runs out of it fails with a <code>DatabaseError</code> with the code
-<code>DeadlineExceeded</code> and <code>retry_possible</code> set. Reads and simple batch writes retry it:</p>
+<code>DeadlineExceeded</code> and <code>retry_possible</code> set. Reads and simple and atomic batch writes retry it:</p>
 <ul>
 <li>gets, lists, list collection IDs and the start of queries, aggregations, pipelines and SQL reads, up to <code>max_retries</code>
 times;</li>
-<li>simple batch writes, until <code>retry_max_elapsed_time</code>. A retried batch may apply twice, for example an <code>increment</code>,
-as it can after a dropped connection.</li>
+<li>simple and atomic batch writes, until <code>retry_max_elapsed_time</code>. A retried batch may apply twice, for example an
+<code>increment</code>, as it can after a dropped connection.</li>
 </ul>
 <p><code>insert()</code>, <code>update()</code> and <code>delete()</code> return a request timeout that ran out without a retry, see
 <a href="#single-writes">Single writes</a>.</p>
@@ -261,16 +261,17 @@ to <code>0</code>.</li>
 </ul>
 <p>Writes queued with <code>add_to_transaction</code> or <code>add_to_batch</code>, transaction commits, and pipeline and SQL writes are not
 retried this way.</p>
-<p>Be aware not to set <code>retry_max_elapsed_time</code> to <code>None</code> on a simple batch writer when you set a request timeout: against
-a Firestore that stopped answering, it then retries forever, one timeout per attempt. The 60 second default is checked
-between attempts, so the last attempt can still run for a whole timeout past it.</p>
+<p>Be aware not to set <code>retry_max_elapsed_time</code> to <code>None</code> on a simple or atomic batch writer when you set a request
+timeout: against a Firestore that stopped answering, it then retries forever, one timeout per attempt. The 60 second
+default is checked between attempts, so the last attempt can still run for a whole timeout past it.</p>
 <h3 id="retry-limits"><a class="header" href="#retry-limits">Retry limits</a></h3>
-<p>Reads, single writes, simple batch writes and transactions wait the same delays between retries: 500 ms, growing by
-1.5 times for each next retry, each delay randomised by up to a third either way. They differ in when they stop:</p>
+<p>Reads, single writes, simple and atomic batch writes and transactions wait the same delays between retries: 500 ms,
+growing by 1.5 times for each next retry, each delay randomised by up to a third either way. They differ in when they
+stop:</p>
 <ul>
 <li>reads and single writes stop after <code>max_retries</code> of <code>FirestoreDbOptions</code>, 3 by default, with no time limit;</li>
-<li>simple batch writes stop after <code>retry_max_elapsed_time</code> of <code>FirestoreSimpleBatchWriteOptions</code>, 60 seconds by default,
-and ignore <code>max_retries</code>;</li>
+<li>simple and atomic batch writes stop after <code>retry_max_elapsed_time</code> of <code>FirestoreSimpleBatchWriteOptions</code> or
+<code>FirestoreAtomicBatchWriteOptions</code>, 60 seconds by default, and ignore <code>max_retries</code>;</li>
 <li>transactions stop after <code>max_retries</code> of <code>FirestoreTransactionOptions</code>, 4 by default, and, when set, after
 <code>retry_max_elapsed_time</code>, which is off by default.</li>
 </ul>

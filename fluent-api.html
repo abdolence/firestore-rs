@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-476563e9.js";
+            window.path_to_searchindex_js = "searchindex-703da226.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -257,8 +257,8 @@ ones:</p>
 <p><a href="./editions/choosing-an-api.html">Choosing Core queries, pipelines or SQL</a> compares the three.</p>
 <p>Alongside it, the library provides core functionality that is public API in its own right:</p>
 <ul>
-<li><a href="./batch-writes.html">Batch writes</a>: <code>db.create_simple_batch_writer()</code>,
-<code>db.create_streaming_batch_writer()</code></li>
+<li><a href="./batch-writes.html">Batch writes</a>: <code>db.create_atomic_batch_writer()</code>,
+<code>db.create_simple_batch_writer()</code>, <code>db.create_streaming_batch_writer()</code></li>
 <li>Transactions: <code>db.begin_transaction()</code>, <code>db.run_transaction()</code>, and the
 <code>FirestoreTransactionOps</code> trait implemented by both <code>FirestoreTransaction</code> and
 <code>FirestoreTransactionData</code></li>

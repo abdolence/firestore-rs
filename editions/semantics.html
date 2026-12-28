@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-476563e9.js";
+            window.path_to_searchindex_js = "../searchindex-703da226.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -301,11 +301,11 @@ Firestore’s order of them is unspecified, see <a href="../caching.html#pipelin
 SQL write is sent when it runs, and its documents change at the commit. A transaction takes
 pipeline writes or buffered writes: Firestore rejects a commit that mixes them with
 <code>INVALID_ARGUMENT</code>, see <a href="../pipeline-writes.html#writes-in-a-transaction">Writes in a transaction</a>;</li>
-<li>a pipeline or SQL write is sent once and never retried. Simple batch writes and transactions
-retry, see <a href="../request-timeouts.html#retry-limits">Request timeouts</a>;</li>
+<li>a pipeline or SQL write is sent once and never retried. Simple and atomic batch writes and
+transactions retry, see <a href="../request-timeouts.html#retry-limits">Request timeouts</a>;</li>
 <li>a pipeline <code>upsert</code> and SQL <code>INSERT OR REPLACE</code> replace the stored document, so its fields that
 the write does not set are gone;</li>
-<li>a write that a unique index refuses returns <code>DataConflictError</code>, except in a batch writer, see
+<li>a write that a unique index refuses returns <code>DataConflictError</code>, except in the simple and streaming batch writers, see
 <a href="../index-management/unique.html#a-refused-write">Unique indexes</a>;</li>
 <li>Core transactions behave the same on both editions; under contention an Enterprise database,
 which is optimistic by default, aborts and retries transactions more often than a Standard one,

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-476563e9.js";
+            window.path_to_searchindex_js = "searchindex-703da226.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -179,18 +179,77 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="batch-writes"><a class="header" href="#batch-writes">Batch writes</a></h1>
-<p>The library supports batch writes as an alternative to <a href="./transactions.html">transactions</a> for bulk
-loads and migrations. What a failed write does depends on the writer. On the simple writer each
-queued write succeeds or fails on its own. On the streaming writer the writes of one batch are
-applied together: a failed write fails its batch and ends the stream, and the batches sent before
-it stay applied. Use a transaction instead when the writes need to commit together.</p>
-<p>There are two batch writers:</p>
+<p>The library supports batch writes for writing many documents without a <a href="./transactions.html">transaction</a>. There are
+three batch writers:</p>
 <ul>
-<li><code>db.create_simple_batch_writer()</code>: one Firestore <code>BatchWrite</code> request per batch, the right
-default for occasional or moderate-sized batches;</li>
-<li><code>db.create_streaming_batch_writer()</code>: one long-lived <code>Write</code> stream for many batches sent
-back-to-back, throttled to stay under Firestore’s per-stream write rate limit.</li>
+<li><code>db.create_atomic_batch_writer()</code>: one Firestore <code>Commit</code> request per batch, for writes that must be applied
+together or not at all;</li>
+<li><code>db.create_simple_batch_writer()</code>: one Firestore <code>BatchWrite</code> request per batch, the right default for occasional or
+moderate-sized batches of independent writes. A batch is not atomic: each write succeeds or fails on its own;</li>
+<li><code>db.create_streaming_batch_writer()</code>: one long-lived <code>Write</code> stream for many batches sent back-to-back, throttled to
+stay under Firestore’s per-stream write rate limit. The writes of one batch are applied together. A failed write
+fails its batch and ends the stream, and the batches sent before it stay applied.</li>
 </ul>
+<p>Use a transaction when the values to write depend on documents that are read first.</p>
+<h2 id="the-atomic-writer"><a class="header" href="#the-atomic-writer">The atomic writer</a></h2>
+<pre><code class="language-rust no_run"><span class="boring">use firestore::*;
+</span><span class="boring">use serde::{Deserialize, Serialize};
+</span><span class="boring">#[derive(Debug, Clone, Deserialize, Serialize)]
+</span><span class="boring">struct Account { balance: i64 }
+</span><span class="boring">#[derive(Debug, Clone, Deserialize, Serialize)]
+</span><span class="boring">struct Transfer { amount: i64 }
+</span><span class="boring">async fn example(db: FirestoreDb) -&gt; Result&lt;(), Box&lt;dyn std::error::Error + Send + Sync&gt;&gt; {
+</span>let batch_writer = db.create_atomic_batch_writer().await?;
+let mut batch = batch_writer.new_batch();
+
+db.fluent()
+    .insert()
+    .into("transfers")
+    .document_id("transfer-1")
+    .object(&amp;Transfer { amount: 10 })
+    .add_to_batch(&amp;mut batch)?;
+db.fluent()
+    .update()
+    .in_col("accounts")
+    .document_id("alice")
+    .transforms(|t| t.fields([t.field(path!(Account::balance)).increment(-10)]))
+    .only_transform()
+    .add_to_batch(&amp;mut batch)?;
+db.fluent()
+    .update()
+    .in_col("accounts")
+    .document_id("bob")
+    .transforms(|t| t.fields([t.field(path!(Account::balance)).increment(10)]))
+    .only_transform()
+    .add_to_batch(&amp;mut batch)?;
+
+let response = batch.write().await?;
+println!("{:?}", response.commit_time);
+<span class="boring">Ok(())
+</span><span class="boring">}</span></code></pre>
+<p><code>write()</code> sends the batch as one <code>Commit</code> request outside a transaction. Firestore applies the writes in the order
+they were queued, and either all of them or none. Several writes can target one document. Queue a write that carries a
+precondition before the other writes to that document: after them Firestore can refuse the batch with
+<code>INVALID_ARGUMENT</code>, for example a create after an update, or an <code>Exists(true)</code> update after a delete.</p>
+<p>Nothing is read or locked first. A write that depends on the current state of a document carries a
+<a href="./preconditions.html">write precondition</a>, and a failed precondition fails the whole batch:</p>
+<ul>
+<li>a create of a document that exists returns <code>DataConflictError</code>;</li>
+<li>an <code>Exists(true)</code> update of a missing document returns <code>DataNotFoundError</code>;</li>
+<li>an <code>UpdateTime</code> precondition that no longer matches returns <code>DatabaseError</code> with the code <code>FailedPrecondition</code>.</li>
+</ul>
+<p>The response is a <code>FirestoreAtomicBatchWriteResponse</code> with <code>write_results</code>, one for each write in order, and
+<code>commit_time</code>. A batch has one outcome, so there are no per-write statuses.</p>
+<p>The request retries transient failures with exponential backoff;
+<code>FirestoreAtomicBatchWriteOptions::retry_max_elapsed_time</code> bounds how long, 60 seconds by default; set it through
+<code>db.create_atomic_batch_writer_with_options(...)</code>, to <code>None</code> for no limit, or to zero to send each batch once.</p>
+<p>Be aware that a retry sends the whole batch again, and that a commit whose reply was lost may already be applied:</p>
+<ul>
+<li>an <code>increment</code> can then be counted twice;</li>
+<li>where the first attempt made a precondition false, as it does for a create, the second attempt fails as a whole and
+applies nothing. The caller receives the error, such as <code>DataConflictError</code>, although the batch was applied.</li>
+</ul>
+<p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/batch-write-atomic.rs">here</a>.</p>
 <h2 id="the-simple-writer"><a class="header" href="#the-simple-writer">The simple writer</a></h2>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
@@ -285,7 +344,7 @@ or it blocks forever waiting for responses nobody reads. Be aware not to just dr
 instead of calling <code>finish()</code>; that only logs a warning and leaves its background task running.</p>
 <p><code>options.throttle_batch_duration</code> paces how often batches go out over the stream, 500ms by
 default. See <a href="./request-tags.html">request tags</a> for attaching request tags through
-<code>options.request_options</code> on either writer.</p>
+<code>options.request_options</code> on any of the writers.</p>
 <p>Full example available <a href="https://github.com/abdolence/firestore-rs/blob/master/examples/batch-write-streaming.rs">here</a>.</p>
 <h2 id="adding-writes-to-a-batch"><a class="header" href="#adding-writes-to-a-batch">Adding writes to a batch</a></h2>
 <p><code>update()</code> and <code>delete()</code> both have <code>add_to_batch(&amp;mut batch)</code>, the same as
@@ -294,23 +353,24 @@ default. See <a href="./request-tags.html">request tags</a> for attaching reques
 <p><code>insert()</code> has <code>add_to_batch</code> too. It returns the ID of the new document, the one given with
 <code>.document_id(..)</code> or one generated by the library, 20 random letters and digits as in Firestore’s
 own clients. <code>return_only_fields</code> does not apply, since a batch returns no documents.</p>
-<p>A create fails when a document with that ID exists. On the simple writer that one write gets the
-status code 6, <code>ALREADY_EXISTS</code>, in <code>statuses</code>, and the others are applied. On the streaming
-writer it ends the response stream with <code>DataConflictError</code>, and the writes of that request are
-not applied. The simple writer sends a batch again after <code>UNAVAILABLE</code> or after its own request
-timeout, see <a href="./request-timeouts.html#retries">request timeouts</a>. A create that the first
-attempt applied then comes back as <code>ALREADY_EXISTS</code> in <code>statuses</code>, although the document was
-created.</p>
+<p>A create fails when a document with that ID exists. On the atomic writer the whole batch fails with
+<code>DataConflictError</code>. On the simple writer that one write gets the status code 6, <code>ALREADY_EXISTS</code>, in
+<code>statuses</code>, and the others are applied. On the streaming writer it ends the response stream with
+<code>DataConflictError</code>, and the writes of that request are not applied. The simple writer sends a batch
+again after <code>UNAVAILABLE</code> or after its own request timeout, see
+<a href="./request-timeouts.html#retries">request timeouts</a>. A create that the first attempt applied then comes
+back as <code>ALREADY_EXISTS</code> in <code>statuses</code>, although the document was created.</p>
 <p>For writes the fluent builders do not cover, queue them directly on <code>FirestoreBatch</code>:
 <code>update_object</code>, <code>create_object</code>, <code>delete_by_id</code> and <code>transform</code>, plus <code>_at</code> variants for an
 explicit parent path. Each takes an optional <a href="./preconditions.html">write precondition</a>, except
-<code>create_object</code>, which always requires that the document does not exist. On the simple writer a
-failed precondition fails just that one write; on the streaming writer it fails the whole stream.</p>
+<code>create_object</code>, which always requires that the document does not exist. A failed precondition fails
+the whole batch on the atomic writer, just that one write on the simple writer, and the whole stream
+on the streaming writer.</p>
 <h2 id="on-the-enterprise-edition"><a class="header" href="#on-the-enterprise-edition">On the Enterprise edition</a></h2>
 <p>An Enterprise edition database can hold unique indexes, which refuse a write that would give two
-documents the same entry. The simple writer reports a refused write as the status code 6,
-<code>ALREADY_EXISTS</code>, in <code>statuses</code>, and the streaming writer ends its response stream with
-<code>DataConflictError</code>, see
+documents the same entry. The atomic writer returns <code>DataConflictError</code> and applies none of the
+batch. The simple writer reports a refused write as the status code 6, <code>ALREADY_EXISTS</code>, in
+<code>statuses</code>, and the streaming writer ends its response stream with <code>DataConflictError</code>, see
 <a href="./index-management/unique.html">Unique indexes</a>.</p>
 
                     </main>

@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-476563e9.js";
+            window.path_to_searchindex_js = "searchindex-703da226.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -181,6 +181,8 @@
                         <h1 id="transactions"><a class="header" href="#transactions">Transactions</a></h1>
 <p>To manage transactions manually you can use <code>db.begin_transaction()</code>, and
 then the Fluent API to add the operations needed in the transaction.</p>
+<p>Writes that don’t depend on documents read first need no transaction. An
+<a href="./batch-writes.html#the-atomic-writer">atomic batch</a> applies all of them or none in one request.</p>
 <pre><code class="language-rust no_run"><span class="boring">use firestore::*;
 </span><span class="boring">use serde::{Deserialize, Serialize};
 </span><span class="boring">#[derive(Debug, Clone, Deserialize, Serialize)]

@@ -36,7 +36,7 @@
             const path_to_root = "../";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-476563e9.js";
+            window.path_to_searchindex_js = "../searchindex-703da226.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="../toc-22aeedfe.js"></script>
@@ -232,6 +232,8 @@ index.”, the code it uses for a document that already exists. The library retu
 <ul>
 <li>a Core <code>insert</code> and <code>update</code>, a transaction commit, and an SQL or pipeline write fail with
 <code>DataConflictError</code>;</li>
+<li>the atomic <a href="../batch-writes.html#the-atomic-writer">batch writer</a> returns <code>DataConflictError</code> from
+<code>write()</code>, and none of the batch applies;</li>
 <li>the simple <a href="../batch-writes.html">batch writer</a> returns <code>Ok</code> from <code>write()</code>. The refused write
 has the status code 6, <code>ALREADY_EXISTS</code>, in <code>statuses</code>, and the other writes of the batch apply;</li>
 <li>the streaming batch writer returns <code>Ok</code> from <code>write()</code>, and the response stream ends with
