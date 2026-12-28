@@ -220,7 +220,7 @@ Documents per second, higher is better:
 
 | | firestore-rs | Go | Node.js | Python | Java |
 |---|---|---|---|---|---|
-| Pipeline, 5,000 documents | 64,681 / 49,584 | 66,062 / 48,880 | 55,554 / 46,298 | 25,072 / 23,814 | 67,083 / 49,515 |
+| Pipeline, 5,000 documents | 69,247 / 53,474 | 66,500 / 52,036 | 55,554 / 46,298 | 25,072 / 23,814 | 66,602 / 52,727 |
 | Query, 5,000 documents | 47,615 / 37,100 | 47,337 / 37,117 | 45,332 / 36,465 | 8,643 / 8,092 | 40,379 / 30,131 |
 | Batch get, 500 documents | 20,436 / 16,351 | 19,573 / 15,856 | 17,375 / 14,882 | 7,565 / 6,846 | 17,860 / 14,145 |
 | Atomic batch write, 500 documents | 3,782 / 3,126 | 3,789 / 3,160 | 3,686 / 3,074 | 2,768 / 2,378 | 3,831 / 3,037 |
@@ -243,6 +243,9 @@ difference of a few percent can reverse in another run. The library uses the lea
   database in the same region. The latency of an application depends mostly on the distance to its database.
 - 30 processes per client in shuffled order, each with 5 timed runs of every row after a warm-up: 150 runs per cell of the
   first table, 6,000 single gets and 3,000 single sets per client in the second.
+- The pipeline row of firestore-rs, Go and Java is from a separate run of pipeline reads only, 250 per client in 25
+  processes. Node.js and Python are from the main run, where the three read 64,681 / 49,584, 66,062 / 48,880 and
+  67,083 / 49,515 documents per second.
 - The times of a single set fall into two groups, around 10 ms and 15 ms. The median of a run depends on
   how many calls land in each, so the Go median of this row was 11.0 ms in an earlier run.
 - The atomic batch write is one `Commit` request, sent by firestore-rs with `create_atomic_batch_writer`. The same writes
