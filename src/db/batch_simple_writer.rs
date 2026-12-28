@@ -1,11 +1,10 @@
-use crate::db::retry::{RetryDeadline, RETRY_BACKOFF};
+use crate::db::retry::RetryDeadline;
 use crate::errors::*;
 use crate::{
     FirestoreBatch, FirestoreBatchWriteResponse, FirestoreBatchWriter, FirestoreDb,
     FirestoreRequestOptions, FirestoreResult, FirestoreWriteResult,
 };
 use async_trait::async_trait;
-use backon::Retryable;
 use gcloud_sdk::google::firestore::v1::{BatchWriteRequest, Write};
 use gcloud_sdk::RequestTimeouts;
 use rsb_derive::*;
@@ -29,6 +28,12 @@ pub struct FirestoreSimpleBatchWriteOptions {
     pub request_options: Option<FirestoreRequestOptions>,
 }
 
+/// Writes batches through Firestore's `BatchWrite` RPC.
+///
+/// A batch is not atomic: each write succeeds or fails on its own, as reported in
+/// [`statuses`](FirestoreBatchWriteResponse::statuses), and Firestore may apply the writes in any
+/// order. Use a [`FirestoreAtomicBatchWriter`](crate::FirestoreAtomicBatchWriter) when the writes
+/// must be applied together or not at all.
 pub struct FirestoreSimpleBatchWriter {
     pub db: FirestoreDb,
     pub options: FirestoreSimpleBatchWriteOptions,
@@ -83,43 +88,43 @@ impl FirestoreBatchWriter for FirestoreSimpleBatchWriter {
                 .resolve_request_options(self.options.request_options.as_ref()),
         };
 
-        let deadline = RetryDeadline::start(self.options.retry_max_elapsed_time);
-        (|| async {
-            let response = self
-                .db
-                .client()
-                .get()
-                .batch_write(
-                    self.db
-                        .request_with_timeout(request.clone(), RequestTimeouts::with_total),
-                )
-                .await
-                .map_err(FirestoreError::from)?;
+        RetryDeadline::start(self.options.retry_max_elapsed_time)
+            .retry(|| async {
+                let response = self
+                    .db
+                    .client()
+                    .get()
+                    .batch_write(
+                        self.db
+                            .request_with_timeout(request.clone(), RequestTimeouts::with_total),
+                    )
+                    .await
+                    .map_err(FirestoreError::from)?;
 
-            let batch_response = response.into_inner();
+                let batch_response = response.into_inner();
 
-            let write_results: FirestoreResult<Vec<FirestoreWriteResult>> = batch_response
-                .write_results
-                .into_iter()
-                .map(|s| s.try_into())
-                .collect();
+                let write_results: FirestoreResult<Vec<FirestoreWriteResult>> = batch_response
+                    .write_results
+                    .into_iter()
+                    .map(|s| s.try_into())
+                    .collect();
 
-            Ok(FirestoreBatchWriteResponse::new(
-                0,
-                write_results?,
-                batch_response.status,
-            ))
-        })
-        .retry(RETRY_BACKOFF)
-        .when(FirestoreError::retry_possible)
-        .adjust(|_, delay| delay.filter(|&delay| deadline.allows(delay)))
-        .await
+                Ok(FirestoreBatchWriteResponse::new(
+                    0,
+                    write_results?,
+                    batch_response.status,
+                ))
+            })
+            .await
     }
 }
 
 impl FirestoreDb {
     /// Opens a batch writer that sends each batch as one Firestore `BatchWrite` request, with
     /// default options.
+    ///
+    /// The batch is not atomic; [`create_atomic_batch_writer`](Self::create_atomic_batch_writer)
+    /// opens a writer whose batches are.
     ///
     /// Prefer this over [`create_streaming_batch_writer`](Self::create_streaming_batch_writer)
     /// for occasional or moderate-sized batches; switch to the streaming writer only once enough

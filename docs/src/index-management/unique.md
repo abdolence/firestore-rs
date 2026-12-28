@@ -60,6 +60,8 @@ index.", the code it uses for a document that already exists. The library return
 
 - a Core `insert` and `update`, a transaction commit, and an SQL or pipeline write fail with
   `DataConflictError`;
+- the atomic [batch writer](../batch-writes.md#the-atomic-writer) returns `DataConflictError` from
+  `write()`, and none of the batch applies;
 - the simple [batch writer](../batch-writes.md) returns `Ok` from `write()`. The refused write
   has the status code 6, `ALREADY_EXISTS`, in `statuses`, and the other writes of the batch apply;
 - the streaming batch writer returns `Ok` from `write()`, and the response stream ends with

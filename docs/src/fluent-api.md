@@ -85,8 +85,8 @@ ones:
 
 Alongside it, the library provides core functionality that is public API in its own right:
 
-- [Batch writes](./batch-writes.md): `db.create_simple_batch_writer()`,
-  `db.create_streaming_batch_writer()`
+- [Batch writes](./batch-writes.md): `db.create_atomic_batch_writer()`,
+  `db.create_simple_batch_writer()`, `db.create_streaming_batch_writer()`
 - Transactions: `db.begin_transaction()`, `db.run_transaction()`, and the
   `FirestoreTransactionOps` trait implemented by both `FirestoreTransaction` and
   `FirestoreTransactionData`

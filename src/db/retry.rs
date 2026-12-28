@@ -1,6 +1,6 @@
 use crate::errors::FirestoreDatabaseError;
 use crate::{FirestoreConsistencySelector, FirestoreDb, FirestoreError, FirestoreResult};
-use backon::{BackoffBuilder, ExponentialBuilder};
+use backon::{BackoffBuilder, ExponentialBuilder, Retryable};
 use gcloud_sdk::google::firestore::v1::firestore_client::FirestoreClient;
 use gcloud_sdk::tonic::{Code, Request, Response, Status};
 use gcloud_sdk::{GoogleAuthMiddleware, RequestTimeouts};
@@ -8,10 +8,10 @@ use std::future::Future;
 use std::time::{Duration, Instant};
 use tracing::{warn, Span};
 
-/// The delays between retries of reads, simple batch writes and transactions: 500 ms, growing by
-/// 1.5 times for each next retry up to 60 s, each randomised by up to a third either way. The
-/// jitter lengthens a delay by up to 100%, so the delays set here are two thirds of those. They
-/// never run out: each path stops retrying at its own limit.
+/// The delays between retries of reads, simple and atomic batch writes and transactions:
+/// 500 ms, growing by 1.5 times for each next retry up to 60 s, each randomised by up to a third
+/// either way. The jitter lengthens a delay by up to 100%, so the delays set here are two thirds
+/// of those. They never run out: each path stops retrying at its own limit.
 pub(crate) const RETRY_BACKOFF: ExponentialBuilder = ExponentialBuilder::new()
     .with_min_delay(Duration::from_nanos(500_000_000 * 2 / 3))
     .with_factor(1.5)
@@ -44,6 +44,23 @@ impl RetryDeadline {
                 .checked_add(delay)
                 .is_some_and(|retry_start| retry_start <= deadline)
         })
+    }
+
+    /// Runs `attempt`, and runs it again after a backoff delay while it fails with a
+    /// `retry_possible` error and the retry can start by this deadline.
+    ///
+    /// A retryable failure can follow a write that was applied, so a write `attempt` may take
+    /// effect twice.
+    pub(crate) async fn retry<T, F, Fut>(self, attempt: F) -> FirestoreResult<T>
+    where
+        F: FnMut() -> Fut,
+        Fut: Future<Output = FirestoreResult<T>>,
+    {
+        attempt
+            .retry(RETRY_BACKOFF)
+            .when(FirestoreError::retry_possible)
+            .adjust(|_, delay| delay.filter(|&delay| self.allows(delay)))
+            .await
     }
 }
 

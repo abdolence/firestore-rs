@@ -1,6 +1,8 @@
 use crate::errors::FirestoreError;
+use crate::timestamp_utils::from_timestamp;
 use crate::FirestoreInstant;
 use crate::{FirestoreConsistencySelector, FirestoreRequestOptions, FirestoreWriteResult};
+use gcloud_sdk::google::firestore::v1::CommitResponse;
 use rsb_derive::Builder;
 use std::time::Duration;
 
@@ -148,6 +150,20 @@ pub struct FirestoreTransactionResponse {
     /// The time at which the transaction was committed.
     /// This is `None` if the transaction was read-only or did not involve writes.
     pub commit_time: Option<FirestoreInstant>,
+}
+
+impl TryFrom<CommitResponse> for FirestoreTransactionResponse {
+    type Error = FirestoreError;
+
+    fn try_from(response: CommitResponse) -> Result<Self, Self::Error> {
+        let write_results = response
+            .write_results
+            .into_iter()
+            .map(TryInto::try_into)
+            .collect::<Result<Vec<FirestoreWriteResult>, FirestoreError>>()?;
+        Ok(Self::new(write_results)
+            .opt_commit_time(response.commit_time.map(from_timestamp).transpose()?))
+    }
 }
 
 #[cfg(test)]
