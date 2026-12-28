@@ -213,31 +213,37 @@ See [Command line tool](https://firestore-rust.abdolence.dev/cli.html) for the d
 
 ## Performance
 
-A smoke test against the official Google client libraries for Go, Node.js, Python and Java. Each latency is the median,
-then the 95th percentile: 95 of 100 calls are at least that fast.
+A smoke test against the official Google client libraries for Go, Node.js, Python and Java. Each cell is the median, then
+the value that 95% of the runs reach or beat: the 95th percentile of the time, as a latency or as documents per second.
+
+Documents per second, higher is better:
 
 | | firestore-rs | Go | Node.js | Python | Java |
 |---|---|---|---|---|---|
-| Get one document | 5.3 / 6.8 ms | 5.1 / 6.6 ms | 6.6 / 8.0 ms | 5.6 / 7.2 ms | 5.8 / 7.1 ms |
-| Set one document | 11.1 / 14.0 ms | 10.6 / 14.3 ms | 11.6 / 15.3 ms | 11.1 / 15.2 ms | 11.6 / 16.3 ms |
-| CPU time of the test | 0.44 s | 0.63 s | 1.57 s | 2.77 s | 4.78 s |
-| Peak memory | 32 MB | 44 MB | 269 MB | 101 MB | 307 MB |
+| Pipeline, 5,000 documents | 65,007 / 48,233 | 66,074 / 49,065 | 55,359 / 45,501 | 24,901 / 23,683 | 68,646 / 49,012 |
+| Query, 5,000 documents | 47,968 / 38,068 | 47,343 / 38,638 | 44,285 / 36,300 | 8,657 / 7,990 | 39,872 / 30,563 |
+| Batch get, 500 documents | 20,178 / 16,395 | 19,498 / 16,702 | 17,267 / 14,991 | 7,272 / 6,710 | 17,339 / 13,945 |
+| Atomic batch write, 500 documents | 3,626 / 2,951 | 3,906 / 3,001 | 3,600 / 2,849 | 2,780 / 2,331 | 3,937 / 3,059 |
+| Single gets, 50 at a time | 1,540 / 1,297 | 1,521 / 1,313 | 1,467 / 1,250 | 1,487 / 1,277 | 1,513 / 1,293 |
+| Single sets, 50 at a time | 1,510 / 1,283 | 1,507 / 1,278 | 1,454 / 1,251 | 1,435 / 1,272 | 1,508 / 1,324 |
 
-Reads of 5,000 documents, compared with Go only:
+Latency of one call at a time, and the resources of the whole test, lower is better:
 
-| | firestore-rs | Go |
-|---|---|---|
-| Pipeline | 71 / 93 ms | 72 / 97 ms |
-| Query | 96 / 120 ms | 98 / 120 ms |
+| | firestore-rs | Go | Node.js | Python | Java |
+|---|---|---|---|---|---|
+| Get one document | 5.1 / 6.3 ms | 5.0 / 6.2 ms | 6.5 / 7.7 ms | 5.4 / 6.6 ms | 5.1 / 6.7 ms |
+| Set one document | 11.0 / 16.7 ms | 11.0 / 16.6 ms | 10.8 / 16.3 ms | 10.7 / 13.4 ms | 10.7 / 16.0 ms |
+| CPU time, median | 1.62 s | 2.40 s | 4.40 s | 9.66 s | 8.55 s |
+| Peak memory, median | 19 MB | 45 MB | 305 MB | 107 MB | 347 MB |
 
-Latency is close to the Go client, and the library uses the least CPU and memory of the five.
+The medians of firestore-rs are within 8% of the Go client in every row of the first table, and the library uses the
+least CPU and memory of the five.
 
 - Measured on 2026-12-28 on a `c4-standard-4` VM (4 vCPU, Debian 13) in `europe-north2`, against an Enterprise edition
   database in the same region. The latency of an application depends mostly on the distance to its database.
-- First table: 9 processes per client with 100 gets and 50 sets each, one call at a time, and the median of the
-  processes. The CPU time and the memory also cover concurrent calls, batches, a query and a pipeline.
-- Second table: 20 processes per client, 400 pipeline reads and 60 queries in total.
-- Versions: firestore-rs 0.70.1, Go 1.30.0, Node.js 9.4.1, Python 2.34.3, Java 3.56.0.
+- 20 processes per client in shuffled order, each with 5 timed runs of every row after a warm-up: 100 runs per cell of the
+  first table, 4,000 single gets and 2,000 single sets per client in the second.
+- Versions: firestore-rs 0.72.0, Go 1.30.0, Node.js 9.4.1, Python 2.34.3, Java 3.56.0.
 
 ## How this library is tested
 
