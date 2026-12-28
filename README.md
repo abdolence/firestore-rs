@@ -70,7 +70,7 @@ Cargo.toml:
 
 ```toml
 [dependencies]
-firestore = "0.70"
+firestore = "0.71"
 ```
 
 ```rust,no_run
