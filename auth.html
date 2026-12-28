@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f4c5ed29.js";
+            window.path_to_searchindex_js = "searchindex-c6fd135a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -199,9 +199,10 @@ The <code>auth-default-crypto</code> feature, on by default, brings the aws-lc-r
 Be aware that aws-lc-rs is built from C sources.</p>
 <p>With <code>default-features = false</code>, either enable the feature next to your TLS feature:</p>
 <pre><code class="language-toml">[dependencies]
-firestore = { version = "0.71", default-features = false, features = ["tls-webpki-roots", "auth-default-crypto"] }
+firestore = { version = "0.72", default-features = false, features = ["tls-webpki-roots", "auth-default-crypto"] }
 </code></pre>
-<p>or install a rustls <code>CryptoProvider</code> before creating a client.
+<p>or install a rustls <code>CryptoProvider</code> before creating a client, see <a href="./getting-started.html#crypto-provider-error">Crypto provider error</a>.
+With <code>tls-roots</code> the HTTPS requests to the metadata server and the token endpoints need it too, with any credentials.
 Without a provider <code>FirestoreDb::new</code>, <code>FirestoreDb::with_options</code> and <code>FirestoreDb::with_options_service_account_key_file</code>
 return an error with the code <code>CryptoProviderMissing</code> for a service account key.
 Credentials you build yourself with the <code>google-cloud-auth</code> builders panic on their first token request instead,

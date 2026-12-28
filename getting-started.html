@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "navy";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-f4c5ed29.js";
+            window.path_to_searchindex_js = "searchindex-c6fd135a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-22aeedfe.js"></script>
@@ -181,7 +181,7 @@
                         <h1 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h1>
 <p>Cargo.toml:</p>
 <pre><code class="language-toml">[dependencies]
-firestore = "0.71"
+firestore = "0.72"
 </code></pre>
 <p>Pipelines and SQL need a database of the Enterprise edition, see
 <a href="./editions.html">Standard and Enterprise editions</a>.</p>
@@ -189,13 +189,14 @@ firestore = "0.71"
 <p>Depends on your other dependencies you may see the error like:</p>
 <pre><code class="language-text">no process-level CryptoProvider available -- call CryptoProvider::install_default() before this point
 </code></pre>
-<p>This is because the TLS providers are not installed by default and you can choose different.
-The easiest way to fix is just to include one of the provider, for example:</p>
+<p>The default features bring the aws-lc-rs provider of rustls. The error means that <code>auth-default-crypto</code> is off,
+or that another dependency brings a second provider and rustls doesn’t choose between them.
+Add rustls to your dependencies:</p>
 <pre><code class="language-toml">[dependencies]
 rustls = "0.23"
 </code></pre>
-<p>If you have multiple you may need to call <code>CryptoProvider::install_default()</code> before using the Firestore client, e.g.:</p>
-<pre><code class="language-rust ignore">rustls::crypto::ring::default_provider().install_default().expect("Failed to install rustls crypto provider");</code></pre>
+<p>And install the provider before creating a Firestore client:</p>
+<pre><code class="language-rust ignore">rustls::crypto::aws_lc_rs::default_provider().install_default().expect("Failed to install rustls crypto provider");</code></pre>
 <h2 id="running-the-examples"><a class="header" href="#running-the-examples">Running the examples</a></h2>
 <p>All examples available in the <a href="https://github.com/abdolence/firestore-rs/tree/master/examples">examples</a> directory.</p>
 <p>To run an example with environment variables:</p>
